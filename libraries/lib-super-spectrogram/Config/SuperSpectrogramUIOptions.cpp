@@ -8,146 +8,182 @@
 
 **********************************************************************/
 
+
 #include "Config/SuperSpectrogramUIOptions.h"
+
+#include "Colormap/SuperSpectrogramColormapRegistry.h"
 
 namespace
 {
-   // ---------------------------------------------------------
-   // Noise floor
-   // ---------------------------------------------------------
-   static const std::vector<SuperSpectrogramOption<int>> kNoiseFloorOptions{
-       { "-120 dB", -120 },
-       { "-100 dB", -100 },
-       {  "-85 dB",  -85 },
-       {  "-70 dB",  -70 },
-       {  "-55 dB",  -55 }
-   };
-   constexpr int kDefaultNoiseFloor = -70;
+    // ---------------------------------------------------------
+    // Noise floor
+    // ---------------------------------------------------------
 
-   // ---------------------------------------------------------
-   // Detail level / highest note
-   // ---------------------------------------------------------
-   static const std::vector<SuperSpectrogramOption<int>> kDetailLevelOptions{
-       { "C4", 4 },
-       { "C5", 5 },
-       { "C6", 6 },
-       { "C7", 7 },
-       { "C8", 8 }
-   };
-   constexpr int kDefaultDetailLevel = 7;
+    const std::vector<SuperSpectrogramOption<int>>
+        kNoiseFloorOptions{
+            { "-120 dB", -120 },
+            { "-100 dB", -100 },
+            {  "-85 dB",  -85 },
+            {  "-70 dB",  -70 },
+            {  "-55 dB",  -55 }
+        };
 
-   // ---------------------------------------------------------
-   // Note naming
-   // ---------------------------------------------------------
-   static const std::vector<SuperSpectrogramOption<int>> kNoteNamingOptions{
-       { "Sharps (C#)", static_cast<int>(SuperSpectrogramConfig::NoteNaming::Sharps) },
-       { "Flats (Db)",  static_cast<int>(SuperSpectrogramConfig::NoteNaming::Flats) },
-       { "Mixed",       static_cast<int>(SuperSpectrogramConfig::NoteNaming::Mixed) }
-   };
-   constexpr int kDefaultNoteNaming = static_cast<int>(SuperSpectrogramConfig::NoteNaming::Mixed);
+    constexpr int kDefaultNoiseFloor = -70;
 
-   // ---------------------------------------------------------
-   // Time tick mode
-   // ---------------------------------------------------------
-   static const std::vector<SuperSpectrogramOption<int>> kTimeTickOptions{
-       { "Seconds", static_cast<int>(SuperSpectrogramConfig::TimeTickMode::Seconds) },
-       { "Samples", static_cast<int>(SuperSpectrogramConfig::TimeTickMode::Samples) },
-       { "None",    static_cast<int>(SuperSpectrogramConfig::TimeTickMode::None) }
-   };
-   constexpr int kDefaultTimeTick = static_cast<int>(SuperSpectrogramConfig::TimeTickMode::Seconds);
 
-   // ---------------------------------------------------------
-   // Default colormap
-   // ---------------------------------------------------------
-   static const wxString kDefaultColormap = "jet";
+    // ---------------------------------------------------------
+    // Detail level / highest note
+    // ---------------------------------------------------------
+
+    const std::vector<SuperSpectrogramOption<int>>
+        kDetailLevelOptions{
+            { "C4", 4 },
+            { "C5", 5 },
+            { "C6", 6 },
+            { "C7", 7 },
+            { "C8", 8 }
+        };
+
+    constexpr int kDefaultDetailLevel = 7;
+
+
+    // ---------------------------------------------------------
+    // Note naming
+    // ---------------------------------------------------------
+
+    const std::vector<SuperSpectrogramOption<
+        SuperSpectrogramConfig::NoteNaming>>
+        kNoteNamingOptions{
+            { "Sharps (C#)", SuperSpectrogramConfig::NoteNaming::Sharps },
+            { "Flats (Db)",  SuperSpectrogramConfig::NoteNaming::Flats },
+            { "Mixed",       SuperSpectrogramConfig::NoteNaming::Mixed }
+        };
+
+    constexpr auto kDefaultNoteNaming =
+        SuperSpectrogramConfig::NoteNaming::Mixed;
+
+
+    // ---------------------------------------------------------
+    // Time tick mode
+    // ---------------------------------------------------------
+
+    const std::vector<SuperSpectrogramOption<
+        SuperSpectrogramConfig::TimeTickMode>>
+        kTimeTickOptions{
+            { "Seconds", SuperSpectrogramConfig::TimeTickMode::Seconds },
+            { "Samples", SuperSpectrogramConfig::TimeTickMode::Samples },
+            { "None",    SuperSpectrogramConfig::TimeTickMode::None }
+        };
+
+    constexpr auto kDefaultTimeTick =
+        SuperSpectrogramConfig::TimeTickMode::Seconds;
+
+
+    // ---------------------------------------------------------
+    // Default colormap
+    // ---------------------------------------------------------
+
+    constexpr char kDefaultColormap[] = "jet";
 }
+
 
 // ------------------------------------------------------------
 // Noise floor
 // ------------------------------------------------------------
-template<>
+
 const std::vector<SuperSpectrogramOption<int>>&
-SuperSpectrogramUIOptions::NoiseFloorOptions<int>()
+SuperSpectrogramUIOptions::NoiseFloorOptions()
 {
-   return kNoiseFloorOptions;
+    return kNoiseFloorOptions;
 }
 
-template<>
-int SuperSpectrogramUIOptions::DefaultNoiseFloor<int>()
+int SuperSpectrogramUIOptions::DefaultNoiseFloor()
 {
-   return kDefaultNoiseFloor;
+    return kDefaultNoiseFloor;
 }
+
 
 // ------------------------------------------------------------
 // Detail level
 // ------------------------------------------------------------
-template<>
+
 const std::vector<SuperSpectrogramOption<int>>&
-SuperSpectrogramUIOptions::DetailLevelOptions<int>()
+SuperSpectrogramUIOptions::DetailLevelOptions()
 {
-   return kDetailLevelOptions;
+    return kDetailLevelOptions;
 }
 
-template<>
-int SuperSpectrogramUIOptions::DefaultDetailLevel<int>()
+int SuperSpectrogramUIOptions::DefaultDetailLevel()
 {
-   return kDefaultDetailLevel;
+    return kDefaultDetailLevel;
 }
+
 
 // ------------------------------------------------------------
-// Colormap (runtime from registry)
+// Colormap
 // ------------------------------------------------------------
-template<>
-const std::vector<SuperSpectrogramOption<wxString>>&
-SuperSpectrogramUIOptions::ColormapOptions<wxString>()
+
+const std::vector<SuperSpectrogramOption<std::string>>&
+SuperSpectrogramUIOptions::ColormapOptions()
 {
-   static std::vector<SuperSpectrogramOption<wxString>> options;
+    static const auto options = []()
+    {
+        std::vector<SuperSpectrogramOption<std::string>> result;
 
-   options.clear(); // rebuild in case registry changed
-   const auto& entries = SuperSpectrogramColormapRegistry::Instance().GetEntries();
+        const auto& entries =
+            SuperSpectrogramColormapRegistry::Instance().GetEntries();
 
-   for (const auto& e : entries)
-   {
-      options.push_back({ e.displayName, e.id });
-   }
+        for (const auto& entry : entries)
+        {
+            result.push_back({
+                entry.displayName,
+                entry.id
+            });
+        }
 
-   return options;
+        return result;
+    }();
+
+    return options;
 }
 
-template<>
-wxString SuperSpectrogramUIOptions::DefaultColormap<wxString>()
+std::string SuperSpectrogramUIOptions::DefaultColormap()
 {
-   return kDefaultColormap;
+    return kDefaultColormap;
 }
+
 
 // ------------------------------------------------------------
 // Note naming
 // ------------------------------------------------------------
-template<>
-const std::vector<SuperSpectrogramOption<int>>&
-SuperSpectrogramUIOptions::NoteNamingOptions<int>()
+
+const std::vector<SuperSpectrogramOption<
+    SuperSpectrogramConfig::NoteNaming>>&
+SuperSpectrogramUIOptions::NoteNamingOptions()
 {
-   return kNoteNamingOptions;
+    return kNoteNamingOptions;
 }
 
-template<>
-int SuperSpectrogramUIOptions::DefaultNoteNaming<int>()
+SuperSpectrogramConfig::NoteNaming
+SuperSpectrogramUIOptions::DefaultNoteNaming()
 {
-   return kDefaultNoteNaming;
+    return kDefaultNoteNaming;
 }
+
 
 // ------------------------------------------------------------
 // Time tick mode
 // ------------------------------------------------------------
-template<>
-const std::vector<SuperSpectrogramOption<int>>&
-SuperSpectrogramUIOptions::TimeTickOptions<int>()
+
+const std::vector<SuperSpectrogramOption<
+    SuperSpectrogramConfig::TimeTickMode>>&
+SuperSpectrogramUIOptions::TimeTickOptions()
 {
-   return kTimeTickOptions;
+    return kTimeTickOptions;
 }
 
-template<>
-int SuperSpectrogramUIOptions::DefaultTimeTick<int>()
+SuperSpectrogramConfig::TimeTickMode
+SuperSpectrogramUIOptions::DefaultTimeTick()
 {
-   return kDefaultTimeTick;
+    return kDefaultTimeTick;
 }

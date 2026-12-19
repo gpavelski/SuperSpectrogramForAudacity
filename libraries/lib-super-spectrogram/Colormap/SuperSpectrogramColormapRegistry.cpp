@@ -10,6 +10,8 @@
 
 #include "Colormap/SuperSpectrogramColormapRegistry.h"
 
+#include <utility>
+
 SuperSpectrogramColormapRegistry&
 SuperSpectrogramColormapRegistry::Instance()
 {
@@ -18,20 +20,20 @@ SuperSpectrogramColormapRegistry::Instance()
 }
 
 void SuperSpectrogramColormapRegistry::Register(
-   const wxString& id,
-   const wxString& displayName,
+   const std::string& id,
+   const std::string& displayName,
    Factory factory)
 {
    mEntries.push_back({
-      id,
-      displayName,
-      std::move(factory)
-   });
+       id,
+       displayName,
+       std::move(factory)
+      });
 }
 
 std::unique_ptr<IColormap>
 SuperSpectrogramColormapRegistry::Create(
-   const wxString& id) const
+   const std::string& id) const
 {
    for (const auto& entry : mEntries)
    {
@@ -44,7 +46,7 @@ SuperSpectrogramColormapRegistry::Create(
 
 const std::vector<
    SuperSpectrogramColormapRegistry::Entry>&
-SuperSpectrogramColormapRegistry::GetEntries() const
+   SuperSpectrogramColormapRegistry::GetEntries() const
 {
    return mEntries;
 }

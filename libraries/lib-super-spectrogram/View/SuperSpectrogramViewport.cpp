@@ -10,7 +10,10 @@
 
 #include "View/SuperSpectrogramViewport.h"
 
-void SuperSpectrogramViewport::SetBounds(size_t rows, size_t cols)
+void SuperSpectrogramViewport::SetBounds(
+   size_t rows,
+   size_t cols
+)
 {
    m_rows = rows;
    m_cols = cols;
@@ -45,17 +48,23 @@ void SuperSpectrogramViewport::Zoom(double factor, double fx, double fy)
 void SuperSpectrogramViewport::Pan(
    double dxPixels,
    double dyPixels,
-   const wxSize& size)
+   const SuperSpectrogram::Size& size)
 {
-   double width  = m_right - m_left;
-   double height = m_bottom - m_top;
+   if (size.width <= 0 || size.height <= 0)
+      return;
 
-   double dx = dxPixels / size.GetWidth()  * width;
-   double dy = dyPixels / size.GetHeight() * height;
+   const double width = m_right - m_left;
+   const double height = m_bottom - m_top;
 
-   m_left   -= dx;
-   m_right  -= dx;
-   m_top    -= dy;
+   const double dx =
+      dxPixels / static_cast<double>(size.width) * width;
+
+   const double dy =
+      dyPixels / static_cast<double>(size.height) * height;
+
+   m_left -= dx;
+   m_right -= dx;
+   m_top -= dy;
    m_bottom -= dy;
 
    Clamp();
@@ -66,15 +75,16 @@ void SuperSpectrogramViewport::Clamp()
    if (m_rows == 0 || m_cols == 0)
       return;
 
+   const double maxX = static_cast<double>(m_cols);
+   const double maxY = static_cast<double>(m_rows);
+
    // Horizontal
-   if (m_left < 0) m_left = 0;
-   if (m_right > m_cols) m_right = m_cols;
-   if (m_right - m_left < 2)
-      m_right = m_left + 2;
+   double width = std::clamp(m_right - m_left, 2.0, maxX);
+   m_left = std::clamp(m_left, 0.0, maxX - width);
+   m_right = m_left + width;
 
    // Vertical
-   if (m_top < 0) m_top = 0;
-   if (m_bottom > m_rows) m_bottom = m_rows;
-   if (m_bottom - m_top < 2)
-      m_bottom = m_top + 2;
+   double height = std::clamp(m_bottom - m_top, 2.0, maxY);
+   m_top = std::clamp(m_top, 0.0, maxY - height);
+   m_bottom = m_top + height;
 }

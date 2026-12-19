@@ -10,38 +10,34 @@
 
 #pragma once
 
+#include <cstddef>
 #include <algorithm>
-#include <wx/gdicmn.h>
+
+#include "Core/Types/Geometry.h"
 
 class SuperSpectrogramViewport
 {
 public:
-   // Initializes viewport to dataset bounds
-   void SetBounds(size_t rows, size_t cols);
-
-   // Resets viewport to full dataset view
+   void SetBounds(std::size_t rows, std::size_t cols);
    void Reset();
-
-   // Zoom around a normalized pivot point [0..1]
    void Zoom(double factor, double fx, double fy);
 
-   // Pan in screen-space pixels
-   void Pan(double dxPixels, double dyPixels, const wxSize& widgetSize);
+   void Pan(
+      double dx,
+      double dy,
+      const SuperSpectrogram::Size& size
+   );
 
-   // Ensures viewport remains valid within dataset bounds
    void Clamp();
 
-   // --------------------------
-   // Accessors (data-space coordinates)
-   // --------------------------
-   double Left()   const { return m_left; }
-   double Right()  const { return m_right; }
-   double Top()    const { return m_top; }
-   double Bottom() const { return m_bottom; }
+   double GetLeft() const { return m_left; }
+   double GetRight() const { return m_right; }
+   double GetTop() const { return m_top; }
+   double GetBottom() const { return m_bottom; }
 
 private:
-   size_t m_rows{ 0 };
-   size_t m_cols{ 0 };
+   std::size_t m_rows{ 0 };
+   std::size_t m_cols{ 0 };
 
    double m_left{ 0.0 };
    double m_right{ 1.0 };

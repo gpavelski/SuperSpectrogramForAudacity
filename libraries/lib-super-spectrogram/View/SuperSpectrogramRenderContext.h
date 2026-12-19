@@ -10,8 +10,8 @@
 
 #pragma once
 
-#include <vector>
 #include <cstddef>
+#include <vector>
 
 class IColormap;
 class SuperSpectrogramViewport;
@@ -19,10 +19,10 @@ class SuperSpectrogramViewport;
 struct SuperSpectrogramRenderContext
 {
    const std::vector<float>& normalized;
-   size_t rows{ 0 };
-   size_t cols{ 0 };
+
+   std::size_t rows{ 0 };
+   std::size_t cols{ 0 };
 
    const IColormap& colormap;
    const SuperSpectrogramViewport& viewport;
 };
-

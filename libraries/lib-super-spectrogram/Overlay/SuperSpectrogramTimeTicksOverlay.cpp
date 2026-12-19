@@ -10,12 +10,121 @@
 
 #include "Overlay/SuperSpectrogramTimeTicksOverlay.h"
 
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+
+//------------------------------------------------------------
+// Drawing constants
+//------------------------------------------------------------
+namespace
+{
+   constexpr SuperSpectrogram::Color kWhite{
+       255, 255, 255, 255
+   };
+
+   constexpr SuperSpectrogram::Color kBlack{
+       0, 0, 0, 255
+   };
+
+   constexpr SuperSpectrogram::Color kTransparent{
+       0, 0, 0, 0
+   };
+
+   constexpr int kFontSize = 8;
+
+   constexpr double kTargetPixelsPerTick = 80.0;
+
+   constexpr int kLabelBottomMargin = 2;
+   constexpr int kLabelBackgroundPaddingX = 4;
+   constexpr int kLabelBackgroundPaddingY = 2;
+
+   constexpr double kSecondTickSteps[] = {
+       0.005, 0.01, 0.05, 0.1, 0.5, 1, 2, 5,
+       10, 20, 30, 60, 120, 300, 600, 1800
+   };
+
+   constexpr double kSampleTickSteps[] = {
+       1, 10, 50, 100, 500, 1000, 5000,
+       10000, 50000, 100000, 500000, 1000000
+   };
+
+   //--------------------------------------------------------
+   // Select a tick interval based on available pixel spacing
+   //--------------------------------------------------------
+   template <std::size_t N>
+   double SelectTickStep(
+      const double(&steps)[N],
+      double unitsPerPixel)
+   {
+      if (unitsPerPixel <= 0.0)
+         return steps[N - 1];
+
+      const double minimumStep =
+         kTargetPixelsPerTick * unitsPerPixel;
+
+      for (double step : steps)
+      {
+         if (step >= minimumStep)
+            return step;
+      }
+
+      return steps[N - 1];
+   }
+
+   //--------------------------------------------------------
+   // Format time labels
+   //--------------------------------------------------------
+   std::string FormatTimeLabel(double seconds)
+   {
+      std::ostringstream stream;
+
+      if (seconds < 60.0)
+      {
+         stream << std::setprecision(6)
+            << std::defaultfloat
+            << seconds;
+      }
+      else
+      {
+         const auto minutes =
+            static_cast<long long>(std::floor(seconds / 60.0));
+
+         const auto remainingSeconds =
+            static_cast<long long>(
+               std::floor(std::fmod(seconds, 60.0) + 0.5)
+               );
+
+         stream << minutes << ':'
+            << std::setfill('0') << std::setw(2)
+            << remainingSeconds;
+      }
+
+      return stream.str();
+   }
+
+   //--------------------------------------------------------
+   // Format sample labels
+   //--------------------------------------------------------
+   std::string FormatSampleLabel(double samples)
+   {
+      std::ostringstream stream;
+
+      stream << std::fixed
+         << std::setprecision(0)
+         << samples;
+
+      return stream.str();
+   }
+}
+
 //------------------------------------------------------------
 // Constructor
 //------------------------------------------------------------
 SuperSpectrogramTimeTicksOverlay::SuperSpectrogramTimeTicksOverlay(
-    SuperSpectrogramConfig::TimeTickMode mode)
-    : m_mode(mode)
+   SuperSpectrogramConfig::TimeTickMode mode)
+   : m_mode(mode)
 {
 }
 
@@ -23,9 +132,9 @@ SuperSpectrogramTimeTicksOverlay::SuperSpectrogramTimeTicksOverlay(
 // Public API
 //------------------------------------------------------------
 void SuperSpectrogramTimeTicksOverlay::SetMode(
-    SuperSpectrogramConfig::TimeTickMode mode)
+   SuperSpectrogramConfig::TimeTickMode mode)
 {
-    m_mode = mode;
+   m_mode = mode;
 }
 
 //------------------------------------------------------------
@@ -40,161 +149,175 @@ void SuperSpectrogramTimeTicksOverlay::SetEnabled(bool enabled)
 // Rendering
 //------------------------------------------------------------
 void SuperSpectrogramTimeTicksOverlay::Render(
-    wxDC& dc,
-    const wxSize& size,
-    const SuperSpectrogramDataAdapter& data,
-    const SuperSpectrogramViewport& viewport
+   SuperSpectrogram::IDrawingContext& dc,
+   const SuperSpectrogram::Size& size,
+   const SuperSpectrogramDataAdapter& data,
+   const SuperSpectrogramViewport& viewport
 ) const
 {
-    if (m_mode == SuperSpectrogramConfig::TimeTickMode::None ||
-        data.GetAnalysisNumSamples() == 0 ||
-        data.GetNormalized().empty())
-        return;
+   if (!m_enabled ||
+      m_mode == SuperSpectrogramConfig::TimeTickMode::None ||
+      size.width <= 0 ||
+      size.height <= 0 ||
+      data.GetAnalysisNumSamples() == 0 ||
+      data.GetNormalized().empty())
+   {
+      return;
+   }
 
-    dc.SetFont(wxFont(8, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL));
-    dc.SetTextForeground(*wxWHITE);
+   const std::size_t numFrames = data.Cols();
 
-    const size_t numFrames = data.Cols();
+   if (numFrames == 0)
+      return;
 
-    const double viewLeftFrame = viewport.Left();
-    const double viewRightFrame = viewport.Right();
+   const double viewLeftFrame = viewport.GetLeft();
+   const double viewRightFrame = viewport.GetRight();
 
-    const double frameSpan = viewRightFrame - viewLeftFrame;
-    if (frameSpan <= 0)
-        return;
+   const double frameSpan =
+      viewRightFrame - viewLeftFrame;
 
-    //------------------------------------------------------------
-    // Mode: SECONDS
-    //------------------------------------------------------------
-    if (m_mode == SuperSpectrogramConfig::TimeTickMode::Seconds)
-    {
-        const double totalDuration =
-            static_cast<double>(data.GetAnalysisNumSamples()) /
-            (2.0 * data.GetAnalysisMaxFreq());
+   if (frameSpan <= 0.0)
+      return;
 
-        const double viewLeftTime =
-            (viewLeftFrame / numFrames) * totalDuration;
+   dc.SetFont(SuperSpectrogram::Font{
+       kFontSize, false, false
+      });
 
-        const double viewRightTime =
-            (viewRightFrame / numFrames) * totalDuration;
+   dc.SetTextColor(kWhite);
 
-        const double viewWidthSec = viewRightTime - viewLeftTime;
+   //--------------------------------------------------------
+   // Mode: SECONDS
+   //--------------------------------------------------------
+   if (m_mode == SuperSpectrogramConfig::TimeTickMode::Seconds)
+   {
+      const double maxFrequency =
+         data.GetAnalysisMaxFreq();
 
-        static const double tickSteps[] = {
-            0.005, 0.01, 0.05, 0.1, 0.5, 1, 2, 5,
-            10, 20, 30, 60, 120, 300, 600, 1800
-        };
+      if (maxFrequency <= 0.0)
+         return;
 
-        const double targetPixelsPerTick = 80.0;
-        const double secondsPerPixel = viewWidthSec / size.GetWidth();
+      const double totalDuration =
+         static_cast<double>(data.GetAnalysisNumSamples()) /
+         (2.0 * maxFrequency);
 
-        double step = tickSteps[0];
-        for (double t : tickSteps)
-        {
-            if (t / secondsPerPixel >= targetPixelsPerTick)
-            {
-                step = t;
-                break;
-            }
-        }
+      const double viewLeftTime =
+         (viewLeftFrame / numFrames) * totalDuration;
 
-        double tick = std::ceil(viewLeftTime / step) * step;
+      const double viewRightTime =
+         (viewRightFrame / numFrames) * totalDuration;
 
-        while (tick <= viewRightTime)
-        {
-            double fx =
-                (tick - viewLeftTime) / viewWidthSec * size.GetWidth();
+      const double viewWidthSec =
+         viewRightTime - viewLeftTime;
 
-            wxString label;
-            if (tick < 60.0)
-            {
-                label = wxString::Format("%g", tick);
-            }
-            else
-            {
-                label.Printf("%.0f:%02.0f",
-                    std::floor(tick / 60.0),
-                    std::fmod(tick, 60.0));
-            }
+      if (viewWidthSec <= 0.0)
+         return;
 
-            DrawTickLabel(dc, size, fx, label);
+      const double secondsPerPixel =
+         viewWidthSec / size.width;
 
-            tick += step;
-        }
-    }
+      const double step =
+         SelectTickStep(kSecondTickSteps, secondsPerPixel);
 
-    //------------------------------------------------------------
-    // Mode: SAMPLES
-    //------------------------------------------------------------
-    else if (m_mode == SuperSpectrogramConfig::TimeTickMode::Samples)
-    {
-        const double samplesPerFrame =
-            static_cast<double>(data.GetOriginalNumSamples()) / numFrames;
+      double tick =
+         std::ceil(viewLeftTime / step) * step;
 
-        const double viewLeftSample =
-            viewLeftFrame * samplesPerFrame;
+      while (tick <= viewRightTime)
+      {
+         const double fx =
+            (tick - viewLeftTime) /
+            viewWidthSec * size.width;
 
-        const double viewRightSample =
-            viewRightFrame * samplesPerFrame;
+         DrawTickLabel(
+            dc,
+            size,
+            fx,
+            FormatTimeLabel(tick)
+         );
 
-        const double viewWidthSamples =
-            viewRightSample - viewLeftSample;
+         tick += step;
+      }
+   }
 
-        static const double tickSteps[] = {
-            1, 10, 50, 100, 500, 1000, 5000,
-            10000, 50000, 100000, 500000, 1000000
-        };
+   //--------------------------------------------------------
+   // Mode: SAMPLES
+   //--------------------------------------------------------
+   else if (m_mode == SuperSpectrogramConfig::TimeTickMode::Samples)
+   {
+      const double samplesPerFrame =
+         static_cast<double>(data.GetOriginalNumSamples()) /
+         numFrames;
 
-        const double targetPixelsPerTick = 80.0;
-        const double samplesPerPixel =
-            viewWidthSamples / size.GetWidth();
+      if (samplesPerFrame <= 0.0)
+         return;
 
-        double step = tickSteps[0];
-        for (double t : tickSteps)
-        {
-            if (t / samplesPerPixel >= targetPixelsPerTick)
-            {
-                step = t;
-                break;
-            }
-        }
+      const double viewLeftSample =
+         viewLeftFrame * samplesPerFrame;
 
-        double tick = std::ceil(viewLeftSample / step) * step;
+      const double viewRightSample =
+         viewRightFrame * samplesPerFrame;
 
-        while (tick <= viewRightSample)
-        {
-            double fx =
-                (tick - viewLeftSample) / viewWidthSamples * size.GetWidth();
+      const double viewWidthSamples =
+         viewRightSample - viewLeftSample;
 
-            wxString label = wxString::Format("%.0f", tick);
+      if (viewWidthSamples <= 0.0)
+         return;
 
-            DrawTickLabel(dc, size, fx, label);
+      const double samplesPerPixel =
+         viewWidthSamples / size.width;
 
-            tick += step;
-        }
-    }
+      const double step =
+         SelectTickStep(kSampleTickSteps, samplesPerPixel);
+
+      double tick =
+         std::ceil(viewLeftSample / step) * step;
+
+      while (tick <= viewRightSample)
+      {
+         const double fx =
+            (tick - viewLeftSample) /
+            viewWidthSamples * size.width;
+
+         DrawTickLabel(
+            dc,
+            size,
+            fx,
+            FormatSampleLabel(tick)
+         );
+
+         tick += step;
+      }
+   }
 }
 
 //------------------------------------------------------------
-// Helpers
+// Draw tick label
 //------------------------------------------------------------
 void SuperSpectrogramTimeTicksOverlay::DrawTickLabel(
-    wxDC& dc,
-    const wxSize& size,
-    double fx,
-    const wxString& label
+   SuperSpectrogram::IDrawingContext& dc,
+   const SuperSpectrogram::Size& size,
+   double fx,
+   const std::string& label
 ) const
 {
-    wxCoord tw, th;
-    dc.GetTextExtent(label, &tw, &th);
+   const SuperSpectrogram::Size textSize =
+      dc.MeasureText(label);
 
-    int x = static_cast<int>(fx - tw / 2);
-    int y = size.GetHeight() - th - 2;
+   const int x =
+      static_cast<int>(fx - textSize.width / 2.0);
 
-    dc.SetBrush(*wxBLACK_BRUSH);
-    dc.SetPen(*wxTRANSPARENT_PEN);
-    dc.DrawRectangle(x - 2, y - 1, tw + 4, th + 2);
+   const int y =
+      size.height - textSize.height - kLabelBottomMargin;
 
-    dc.SetPen(*wxWHITE_PEN);
-    dc.DrawText(label, x, y);
+   // Draw an opaque black background without an outline.
+   dc.SetBrush(kBlack);
+   dc.SetPen(kTransparent, 0.0);
+
+   dc.DrawRectangle({
+       x - kLabelBackgroundPaddingX / 2,
+       y - 1,
+       textSize.width + kLabelBackgroundPaddingX,
+       textSize.height + kLabelBackgroundPaddingY
+      });
+
+   dc.DrawText(label, { x, y });
 }

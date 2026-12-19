@@ -10,7 +10,7 @@
 
 #include "SuperSpectrogramDialog.h"
 
-std::unique_ptr<SuperSpectrogramSession> SuperSpectrogramDialog::gSession;
+std::unique_ptr<SuperSpectrogramWxSession> SuperSpectrogramDialog::gSession;
 
 SuperSpectrogramDialog::SuperSpectrogramDialog(AudacityProject& project, wxWindow* parent)
 {
@@ -19,7 +19,7 @@ SuperSpectrogramDialog::SuperSpectrogramDialog(AudacityProject& project, wxWindo
 
 void SuperSpectrogramDialog::Initialize(AudacityProject& project, wxWindow* parent)
 {
-    gSession = std::make_unique<SuperSpectrogramSession>(project, parent);
+    gSession = std::make_unique<SuperSpectrogramWxSession>(project, parent);
 }
 
 void SuperSpectrogramDialog::Show(bool show)
@@ -28,7 +28,7 @@ void SuperSpectrogramDialog::Show(bool show)
         gSession->Show();
 }
 
-std::unique_ptr<SuperSpectrogramSession>& SuperSpectrogramDialog::Instance()
+std::unique_ptr<SuperSpectrogramWxSession>& SuperSpectrogramDialog::Instance()
 {
     return gSession;
 }

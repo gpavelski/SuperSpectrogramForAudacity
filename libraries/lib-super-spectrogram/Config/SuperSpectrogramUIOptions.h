@@ -10,58 +10,50 @@
 
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "Config/SuperSpectrogramConfig.h"
-#include "Colormap/SuperSpectrogramColormapRegistry.h"
 
 template<typename T>
 struct SuperSpectrogramOption
 {
-   wxString label;
-   T value;
+    std::string label;
+    T value;
 };
 
 class SuperSpectrogramUIOptions
 {
 public:
+    // Option lists
 
-   // =====================
-   // Option lists
-   // =====================
+    static const std::vector<SuperSpectrogramOption<int>>&
+        NoiseFloorOptions();
 
-   template<typename T>
-   static const std::vector<SuperSpectrogramOption<T>>& NoiseFloorOptions();
+    static const std::vector<SuperSpectrogramOption<int>>&
+        DetailLevelOptions();
 
-   template<typename T>
-   static const std::vector<SuperSpectrogramOption<T>>& DetailLevelOptions();
+    static const std::vector<SuperSpectrogramOption<std::string>>&
+        ColormapOptions();
 
-   template<typename T>
-   static const std::vector<SuperSpectrogramOption<T>>& ColormapOptions();
+    static const std::vector<SuperSpectrogramOption<
+        SuperSpectrogramConfig::NoteNaming>>&
+        NoteNamingOptions();
 
-   template<typename T>
-   static const std::vector<SuperSpectrogramOption<T>>& NoteNamingOptions();
+    static const std::vector<SuperSpectrogramOption<
+        SuperSpectrogramConfig::TimeTickMode>>&
+        TimeTickOptions();
 
-   template<typename T>
-   static const std::vector<SuperSpectrogramOption<T>>& TimeTickOptions();
+    // Default values
 
-   // =====================
-   // Default values
-   // =====================
+    static int DefaultNoiseFloor();
+    static int DefaultDetailLevel();
 
-   template<typename T>
-   static T DefaultNoiseFloor();
+    static std::string DefaultColormap();
 
-   template<typename T>
-   static T DefaultDetailLevel();
+    static SuperSpectrogramConfig::NoteNaming
+        DefaultNoteNaming();
 
-   template<typename T>
-   static T DefaultColormap();
-
-   template<typename T>
-   static T DefaultNoteNaming();
-
-   template<typename T>
-   static T DefaultTimeTick();
+    static SuperSpectrogramConfig::TimeTickMode
+        DefaultTimeTick();
 };
-

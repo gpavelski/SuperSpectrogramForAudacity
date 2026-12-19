@@ -10,6 +10,37 @@
 
 #include "Overlay/SuperSpectrogramNotesLinesOverlay.h"
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+
+//------------------------------------------------------------
+// Drawing constants
+//------------------------------------------------------------
+namespace
+{
+   constexpr SuperSpectrogram::Color kWhite{
+       255, 255, 255, 255
+   };
+
+   constexpr SuperSpectrogram::Color kBlack{
+       0, 0, 0, 255
+   };
+
+   constexpr SuperSpectrogram::Color kTransparent{
+       0, 0, 0, 0
+   };
+
+   constexpr int kFontSize = 8;
+   constexpr int kLineWidth = 1;
+
+   constexpr int kLabelLeft = 5;
+   constexpr int kLabelBackgroundLeft = 2;
+   constexpr int kLabelBackgroundPaddingX = 6;
+   constexpr int kLabelBackgroundPaddingY = 2;
+   constexpr int kLabelSpacing = 4;
+}
+
 //------------------------------------------------------------
 // Constructor
 //------------------------------------------------------------
@@ -42,12 +73,13 @@ void SuperSpectrogramNotesLinesOverlay::SetNoteNamingStyle(
 }
 
 //------------------------------------------------------------
-// Label generation (state update only)
+// Label generation
 //------------------------------------------------------------
 void SuperSpectrogramNotesLinesOverlay::RebuildLabels(
    SuperSpectrogramConfig::NoteNaming style)
 {
-   const auto* names = &SuperSpectrogramConstants::Notes::kMixedNames;
+   const auto* names =
+      &SuperSpectrogramConstants::Notes::kMixedNames;
 
    switch (style)
    {
@@ -62,9 +94,13 @@ void SuperSpectrogramNotesLinesOverlay::RebuildLabels(
    case SuperSpectrogramConfig::NoteNaming::Mixed:
       names = &SuperSpectrogramConstants::Notes::kMixedNames;
       break;
+
+   default:
+      break;
    }
 
    m_labels.clear();
+
    m_labels.reserve(
       SuperSpectrogramConstants::Notes::kMaxNote -
       SuperSpectrogramConstants::Notes::kMinNote + 2
@@ -76,11 +112,11 @@ void SuperSpectrogramNotesLinesOverlay::RebuildLabels(
       note <= SuperSpectrogramConstants::Notes::kMaxNote;
       ++note)
    {
-      int pitch = note % 12;
-      int octave = note / 12;
+      const int pitch = note % 12;
+      const int octave = note / 12;
 
       m_labels.emplace_back(
-         wxString::Format("%s%d", (*names)[pitch], octave)
+         std::string((*names)[pitch]) + std::to_string(octave)
       );
    }
 }
@@ -90,16 +126,30 @@ void SuperSpectrogramNotesLinesOverlay::RebuildLabels(
 //------------------------------------------------------------
 double SuperSpectrogramNotesLinesOverlay::FreqToWidgetY(
    double freq,
-   const wxSize& size,
+   const SuperSpectrogram::Size& size,
    const SuperSpectrogramDataAdapter& data,
    const SuperSpectrogramViewport& viewport
 ) const
 {
    const double fNyq = data.GetAnalysisMaxFreq();
-   const int rows = static_cast<int>(data.Rows());
+   const std::size_t rows = data.Rows();
+
+   if (fNyq <= 0.0 ||
+      rows < 2 ||
+      size.height <= 0)
+   {
+      return -1.0;
+   }
 
    if (freq < 0.0 || freq > fNyq)
-      return -1;
+      return -1.0;
+
+   const double top = viewport.GetTop();
+   const double bottom = viewport.GetBottom();
+   const double visibleRows = bottom - top;
+
+   if (visibleRows <= 0.0)
+      return -1.0;
 
    // Matrix already inverted:
    // high frequencies -> small row indices
@@ -107,68 +157,100 @@ double SuperSpectrogramNotesLinesOverlay::FreqToWidgetY(
    const double binIndex =
       ((fNyq - freq) / fNyq) * (rows - 1);
 
-   if (binIndex < viewport.Top() ||
-      binIndex > viewport.Bottom())
-   {
-      return -1;
-   }
+   if (binIndex < top || binIndex > bottom)
+      return -1.0;
 
-   const double rel =
-      (binIndex - viewport.Top()) /
-      (viewport.Bottom() - viewport.Top());
+   const double relativePosition =
+      (binIndex - top) / visibleRows;
 
-   return rel * size.GetHeight();
+   return relativePosition * size.height;
 }
 
 //------------------------------------------------------------
 // Overlay Rendering
 //------------------------------------------------------------
 void SuperSpectrogramNotesLinesOverlay::Render(
-   wxDC& dc,
-   const wxSize& size,
+   SuperSpectrogram::IDrawingContext& dc,
+   const SuperSpectrogram::Size& size,
    const SuperSpectrogramDataAdapter& data,
    const SuperSpectrogramViewport& viewport
 ) const
 {
-   if (!m_enabled || data.GetNormalized().empty())
+   if (!m_enabled ||
+      size.width <= 0 ||
+      size.height <= 0 ||
+      data.GetNormalized().empty())
+   {
+      return;
+   }
+
+   const auto& freqs =
+      SuperSpectrogramConstants::Notes::kFrequencies;
+
+   // The labels array contains one additional "sil" entry.
+   // Do not access a label if its corresponding index is unavailable.
+   const std::size_t count =
+      std::min(freqs.size(), m_labels.size());
+
+   if (count == 0)
       return;
 
-   dc.SetPen(wxPen(*wxWHITE, 1));
-   dc.SetTextForeground(*wxWHITE);
-   dc.SetFont(wxFont(8, wxFONTFAMILY_DEFAULT,
-      wxFONTSTYLE_NORMAL,
-      wxFONTWEIGHT_NORMAL));
+   dc.SetFont(SuperSpectrogram::Font{ kFontSize, false, false });
+   dc.SetTextColor(kWhite);
 
-   const auto& freqs = SuperSpectrogramConstants::Notes::kFrequencies;
+   dc.SetPen(kWhite, kLineWidth);
+   dc.SetBrush(kTransparent);
 
    double lastLabelY = -1e9;
 
-   for (int i = static_cast<int>(freqs.size()) - 1;
-      i >= 0;
-      --i)
+   for (std::size_t index = count; index-- > 0;)
    {
-      double y = FreqToWidgetY(freqs[i], size, data, viewport);
-      if (y < 0)
+      const double y = FreqToWidgetY(
+         freqs[index], size, data, viewport
+      );
+
+      if (y < 0.0)
          continue;
 
-      dc.DrawLine(0, (int)y, size.GetWidth(), (int)y);
+      const int lineY = static_cast<int>(y);
 
-      const wxString& label = m_labels[i];
+      dc.DrawLine(
+         { 0, lineY },
+         { size.width, lineY }
+      );
 
-      wxCoord tw, th;
-      dc.GetTextExtent(label, &tw, &th);
+      const std::string& label = m_labels[index];
 
-      double labelY = y - th - 2;
+      const SuperSpectrogram::Size textSize =
+         dc.MeasureText(label);
 
-      if (labelY < lastLabelY + th + 4)
+      const double labelY =
+         y - textSize.height - 2.0;
+
+      if (labelY < lastLabelY + textSize.height + kLabelSpacing)
          continue;
 
-      dc.SetBrush(*wxBLACK_BRUSH);
-      dc.SetPen(*wxTRANSPARENT_PEN);
-      dc.DrawRectangle(2, (int)(labelY - 1), tw + 6, th + 2);
+      const int textY = static_cast<int>(labelY);
 
-      dc.SetPen(*wxWHITE_PEN);
-      dc.DrawText(label, 5, (int)labelY);
+      // Draw the opaque background without a visible outline.
+      dc.SetBrush(kBlack);
+      dc.SetPen(kTransparent, 0.0);
+
+      dc.DrawRectangle({
+          kLabelBackgroundLeft,
+          textY - 1,
+          textSize.width + kLabelBackgroundPaddingX,
+          textSize.height + kLabelBackgroundPaddingY
+         });
+
+      // Restore the line pen for subsequent note lines.
+      dc.SetPen(kWhite, kLineWidth);
+      dc.SetBrush(kTransparent);
+
+      dc.DrawText(label, {
+          kLabelLeft,
+          textY
+         });
 
       lastLabelY = labelY;
    }

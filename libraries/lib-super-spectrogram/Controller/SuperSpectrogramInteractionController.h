@@ -10,10 +10,10 @@
 
 #pragma once
 
-#include <wx/gdicmn.h>
-
 #include "View/SuperSpectrogramMouseEvent.h"
 #include "View/SuperSpectrogramViewport.h"
+#include "Core/Types/Geometry.h"
+
 
 class SuperSpectrogramViewport;
 
@@ -24,15 +24,15 @@ public:
    bool OnMouse(
       const SuperSpectrogramMouseEvent& event,
       SuperSpectrogramViewport& viewport,
-      const wxSize& size);
+      const SuperSpectrogram::Size& size);
 
    // Processes zoom gesture from wheel input
    bool OnWheel(
       const SuperSpectrogramMouseEvent& event,
       SuperSpectrogramViewport& viewport,
-      const wxSize& size);
+      const SuperSpectrogram::Size& size);
 
 private:
-   wxPoint m_lastMouse{ 0, 0 };
+   SuperSpectrogram::Point m_lastMouse{ 0, 0 };
 };
 

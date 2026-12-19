@@ -8,25 +8,38 @@
 
 *******************************************************************/
 
+#include <cstdint>
+#include <memory>
+#include <vector>
+
 #include "Colormap/SuperSpectrogramColormap.h"
 #include "Colormap/SuperSpectrogramColormapRegistration.h"
 
 namespace
 {
-   // ID and Name for the template
-   constexpr wxChar idGray[] = L"gray";
-   constexpr wxChar nameGray[] = L"Gray";
-
-   std::vector<wxColour> GrayColormap()
+   std::vector<SuperSpectrogram::Color> GrayColormap()
    {
-      std::vector<wxColour> cmap(256);
+      std::vector<SuperSpectrogram::Color> cmap(256);
+
       for (int i = 0; i < 256; ++i)
-         cmap[i] = wxColour(i, i, i);
+      {
+         const auto value = static_cast<std::uint8_t>(i);
+         cmap[i] = { value, value, value };
+      }
+
       return cmap;
    }
 
-   using Gray = LUTColormapGenerator<idGray, nameGray, GrayColormap>;
-
-   // Automatically register the colormap
-   ColormapRegistrar<idGray, nameGray, GrayColormap> sGrayRegistrar;
+   ColormapRegistrar sGrayRegistrar{
+       "gray",
+       "Gray",
+       []() -> std::unique_ptr<IColormap>
+       {
+           return std::make_unique<LUTColormap>(
+               "gray",
+               "Gray",
+               GrayColormap()
+           );
+       }
+   };
 }

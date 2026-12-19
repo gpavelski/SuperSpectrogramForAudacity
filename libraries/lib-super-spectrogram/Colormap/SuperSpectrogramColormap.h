@@ -10,70 +10,76 @@
 
 #pragma once
 
-#include <map>
-#include <memory>
+#include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
-#include <functional>
-#include <wx/wx.h>
-#include <wx/colour.h>
 
+#include "Core/Types/Color.h"
 #include "Colormap/SuperSpectrogramColormapUtils.h"
 
 class IColormap
 {
 public:
    virtual ~IColormap() = default;
-   virtual wxColour Map(double v) const = 0;
-   virtual wxString GetID() const = 0;
-   virtual wxString GetName() const = 0;
+
+   virtual SuperSpectrogram::Color Map(double value) const = 0;
+
+   virtual const std::string& GetID() const = 0;
+   virtual const std::string& GetName() const = 0;
 };
 
 class LUTColormap : public IColormap
 {
 public:
-   LUTColormap(const wxString& id,
-      const wxString& name,
-      std::vector<wxColour> colors)
-      : mId(id), mName(name), mLut(std::move(colors)) {
+   LUTColormap(
+      std::string id,
+      std::string name,
+      std::vector<SuperSpectrogram::Color> colors)
+      : mId(std::move(id)),
+      mName(std::move(name)),
+      mLut(std::move(colors))
+   {
    }
 
-   wxColour Map(double v) const override
+   SuperSpectrogram::Color Map(double value) const override
    {
       if (mLut.empty())
-         return *wxBLACK;
+         return { 0, 0, 0, 255 };
 
-      v = std::clamp(v, 0.0, 1.0);
+      value = std::clamp(value, 0.0, 1.0);
 
-      const double pos = v * (mLut.size() - 1);
-      const int i = static_cast<int>(pos);
-      const int j = std::min(i + 1, static_cast<int>(mLut.size() - 1));
-      const double t = pos - i;
+      const double position = value * (mLut.size() - 1);
 
-      const auto& c1 = mLut[i];
-      const auto& c2 = mLut[j];
+      const std::size_t i =
+         static_cast<std::size_t>(position);
 
-      return wxColour(
-         static_cast<unsigned char>(c1.Red() + t * (c2.Red() - c1.Red())),
-         static_cast<unsigned char>(c1.Green() + t * (c2.Green() - c1.Green())),
-         static_cast<unsigned char>(c1.Blue() + t * (c2.Blue() - c1.Blue()))
+      const std::size_t j =
+         std::min(i + 1, mLut.size() - 1);
+
+      const double t = position - i;
+
+      return ColormapUtils::Lerp(
+         mLut[i],
+         mLut[j],
+         t
       );
    }
 
-   wxString GetID() const override { return mId; }
-   wxString GetName() const override { return mName; }
+   const std::string& GetID() const override
+   {
+      return mId;
+   }
+
+   const std::string& GetName() const override
+   {
+      return mName;
+   }
 
 private:
-   wxString mId;
-   wxString mName;
-   std::vector<wxColour> mLut;
+   std::string mId;
+   std::string mName;
+
+   std::vector<SuperSpectrogram::Color> mLut;
 };
 
-template<const wxChar* ID, const wxChar* NAME, auto ColorFunc>
-class LUTColormapGenerator : public LUTColormap
-{
-public:
-   LUTColormapGenerator()
-      : LUTColormap(ID, NAME, ColorFunc()) {
-   }
-};

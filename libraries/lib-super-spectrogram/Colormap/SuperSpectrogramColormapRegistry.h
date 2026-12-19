@@ -10,38 +10,34 @@
 
 #pragma once
 
-#include <memory>
 #include <functional>
-#include <unordered_map>
+#include <memory>
+#include <string>
 #include <vector>
-#include "Colormap/SuperSpectrogramColormap.h"
 
-class IColormap;
+#include "Colormap/SuperSpectrogramColormap.h"
 
 class SuperSpectrogramColormapRegistry
 {
 public:
-   using Factory =
-      std::function<std::unique_ptr<IColormap>()>;
+   using Factory = std::function<std::unique_ptr<IColormap>()>;
 
    struct Entry
    {
-      wxString id;
-      wxString displayName;
+      std::string id;
+      std::string displayName;
       Factory factory;
    };
 
    static SuperSpectrogramColormapRegistry& Instance();
 
    void Register(
-      const wxString& id,
-      const wxString& displayName,
-      Factory factory
-   );
+      const std::string& id,
+      const std::string& displayName,
+      Factory factory);
 
    std::unique_ptr<IColormap> Create(
-      const wxString& id
-   ) const;
+      const std::string& id) const;
 
    const std::vector<Entry>& GetEntries() const;
 
