@@ -2,7 +2,7 @@
 
   Audacity: A Digital Audio Editor
 
-  SuperSpectrogramSession.h
+  SuperSpectrogramWxSession.h
 
   Guilherme Pavelski
 
@@ -12,52 +12,55 @@
 
 #include <memory>
 #include <optional>
-#include <wx/window.h>
+
 #include <wx/event.h>
+#include <wx/window.h>
 
 #include "AudioExtractor/SuperSpectrogramAudioExtractor.h"
-#include "View/SuperSpectrogramView.h"
-#include "Model/SuperSpectrogramModel.h"
-#include "DataAdapter/SuperSpectrogramExportService.h"
+#include "Config/IConfigRepository.h"
 #include "Config/SuperSpectrogramConfig.h"
+#include "Core/Interfaces/IDispatcher.h"
+#include "Core/Interfaces/ISuperSpectrogramSession.h"
+#include "DataAdapter/SuperSpectrogramExportService.h"
+#include "Model/SuperSpectrogramModel.h"
+#include "Platform/WxWidgets/WxConfigRepository.h"
+#include "Platform/WxWidgets/SuperSpectrogramWxView.h"
 
-// Forward declarations (avoid heavy includes in header)
 class SuperSpectrogramController;
-class SuperSpectrogramView;
-class SuperSpectrogramAudioExtractor;
-class SuperSpectrogramModel;
-class SuperSpectrogramExportService;
-class SuperSpectrogramConfig;
+class SuperSpectrogramWxView;
 class AudacityProject;
 
-class SUPER_SPECTROGRAM_API SuperSpectrogramSession
+
+class SUPER_SPECTROGRAM_API SuperSpectrogramWxSession
+   : public ISuperSpectrogramSession
 {
 public:
-   explicit SuperSpectrogramSession(
+   explicit SuperSpectrogramWxSession(
       AudacityProject& project,
       wxWindow* parent);
 
-   ~SuperSpectrogramSession();
+   ~SuperSpectrogramWxSession();
 
    // UI entry point
    void Show();
 
-   struct AudioData
+   struct OwnedAudioData
    {
       Floats data;
-      size_t length = 0;
+      std::size_t length = 0;
       double rate = 0.0;
-
-      const float* ptr() const { return data.get(); }
    };
 
    // Audio ownership (Session = source of truth)
-   bool InitializeAudio();
+   bool InitializeAudio() override;
 
-   const AudioData& GetAudio() const;
+   SuperSpectrogram::AudioData GetAudio() const override;
 
-   SuperSpectrogramConfig& GetConfig();
-   const SuperSpectrogramConfig& GetConfig() const;
+   SuperSpectrogramConfig& GetConfig() override;
+
+   const SuperSpectrogramConfig& GetConfig() const override;
+
+   void SaveConfig() override;
 
 private:
    void Create();
@@ -70,16 +73,18 @@ private:
    wxWindow* mParent = nullptr;
 
    // View (owned, raw pointer due to wx lifetime rules)
-   SuperSpectrogramView* mView = nullptr;
+   SuperSpectrogramWxView* mView = nullptr;
 
    // Core components
-   std::unique_ptr<SuperSpectrogramController> mController;
    std::unique_ptr<SuperSpectrogramAudioExtractor> mAudioExtractor;
    std::unique_ptr<SuperSpectrogramModel> mModel;
    std::unique_ptr<SuperSpectrogramExportService> mExportService;
+   std::unique_ptr<IDispatcher> mDispatcher;
+   std::unique_ptr<SuperSpectrogramController> mController;
 
    // Persistent config (owned here now)
+   std::unique_ptr<IConfigRepository> mConfigRepository;
    std::unique_ptr<SuperSpectrogramConfig> mConfig;
-   std::optional<AudioData> mAudio;
+   std::optional<OwnedAudioData> mAudio;
 
 };

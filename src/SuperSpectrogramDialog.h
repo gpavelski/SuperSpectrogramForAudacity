@@ -18,7 +18,7 @@
 #include "CommandManager.h"
 #include "ProjectWindows.h"
 #include "CommonCommandFlags.h"
-#include "View/SuperSpectrogramSession.h"
+#include "Platform/WxWidgets/SuperSpectrogramWxSession.h"
 
 class AudacityProject;
 
@@ -34,14 +34,14 @@ public:
     void Show(bool show = true);
 
     // Singleton-style static accessor (like gSession)
-    static std::unique_ptr<SuperSpectrogramSession>& Instance();
+    static std::unique_ptr<SuperSpectrogramWxSession>& Instance();
 
 private:
     // Internal initialization
     void Initialize(AudacityProject& project, wxWindow* parent);
 
     // The session object
-    static std::unique_ptr<SuperSpectrogramSession> gSession;
+    static std::unique_ptr<SuperSpectrogramWxSession> gSession;
 };
 
 #endif // __AUDACITY_SUPER_SPECTROGRAM_DIALOG__

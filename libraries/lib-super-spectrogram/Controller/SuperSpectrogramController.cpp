@@ -9,20 +9,36 @@
 **********************************************************************/
 
 #include "Controller/SuperSpectrogramController.h"
-#include "View/SuperSpectrogramSession.h"
 
 SuperSpectrogramController::SuperSpectrogramController(
-   SuperSpectrogramAudioExtractor& extractor,
    SuperSpectrogramExportService& exportService,
    SuperSpectrogramModel& model,
-   SuperSpectrogramSession& session,
-   SuperSpectrogramView& view)
-   : m_extractor(extractor)
-   , m_exportService(exportService)
+   ISuperSpectrogramSession& session,
+   ISuperSpectrogramView& view,
+   IDispatcher& dispatcher
+)
+   : m_exportService(exportService)
    , m_model(model)
    , m_session(session)
    , m_view(view)
+   , m_dispatcher(dispatcher)
 {
+   m_exportLifetime->view = &view;
+}
+
+
+SuperSpectrogramController::~SuperSpectrogramController()
+{
+   m_view.SetConfigChangedHandler({});
+   m_view.SetExportRequestedHandler({});
+
+   // Prevent queued completion callbacks from accessing the view.
+   m_exportLifetime->alive.store(false);
+
+   // Wait until the worker has finished using the export service
+   // and dispatcher.
+   if (m_exportTask.valid())
+      m_exportTask.wait();
 }
 
 //------------------------------------------------------------
@@ -30,46 +46,11 @@ SuperSpectrogramController::SuperSpectrogramController(
 //------------------------------------------------------------
 bool SuperSpectrogramController::Initialize()
 {
-   const auto result = m_extractor.Extract();
-
-   using Status = SuperSpectrogramAudioExtractor::AudioExtractionResult::Status;
-
-   switch (result.status)
-   {
-   case Status::Success:
-      break;
-
-   case Status::RateTooLow:
-      m_view.ShowError("Sampling rate too low (min 8820 Hz)");
-      return false;
-
-   case Status::TooShort:
-      m_view.ShowError("Not enough samples selected.");
-      return false;
-
-   case Status::MismatchedSampleRate:
-      m_view.ShowError("Tracks must share same sample rate.");
-      return false;
-
-   case Status::ReadError:
-      m_view.ShowError(
-         "Audio analysis failed. Try rendering or resetting processing."
-      );
-      return false;
-
-   case Status::Truncated:
-      m_view.ShowWarning("Audio truncated for analysis.");
-      break;
-
-   case Status::NoSelection:
-      m_view.ShowWarning("No audio selected.");
-      return false;
-   }
-
    if (!m_session.InitializeAudio())
       return false;
 
    m_view.ApplyConfig(m_session.GetConfig());
+
    Recompute();
 
    return true;
@@ -81,16 +62,22 @@ bool SuperSpectrogramController::Initialize()
 void SuperSpectrogramController::Recompute()
 {
    const auto& cfg = m_session.GetConfig();
-   const auto& audio = m_session.GetAudio();
+   const auto audio = m_session.GetAudio();
+
+   if (!audio.IsValid())
+   {
+      m_view.ShowError("No valid audio data available.");
+      return;
+   }
 
    SuperSpectrogramModel::Parameters params;
    params.noiseFloor = cfg.noiseFloor;
    params.detailLevel = cfg.detailLevel;
 
    auto frame = m_model.ComputeFrame(
-      audio.ptr(),
+      audio.samples,
       audio.length,
-      audio.rate,
+      audio.sampleRate,
       params
    );
 
@@ -104,11 +91,14 @@ void SuperSpectrogramController::ApplyConfigChange(
    const SuperSpectrogramConfig& newConfig)
 {
    auto& current = m_session.GetConfig();
+   
+   if (current == newConfig)
+    return;
 
    const auto diff = ComputeDiff(current, newConfig);
 
    current = newConfig;
-   current.Save();
+   m_session.SaveConfig();
 
    if (diff.needsRecompute)
       Recompute();
@@ -138,80 +128,156 @@ SuperSpectrogramController::ComputeDiff(
    return d;
 }
 
-void SuperSpectrogramController::UpdateViewLayout()
-{
-   const bool wasMaximized = m_view.IsMaximized();
 
-   if (!wasMaximized)
-   {
-      m_view.ApplyDataDrivenMinSize();
-      m_view.Layout();
-      m_view.Fit();
-      m_view.Centre();
-   }
-   else
-   {
-      m_view.Layout();
-      m_view.Maximize(true);
-   }
-}
-
-void SuperSpectrogramController::ExportMatrix(const std::string& path)
+void SuperSpectrogramController::StartExport(
+   std::function<void()> exportFunction
+)
 {
    m_view.SetExportEnabled(false);
 
-   auto matrixCopy = m_model.GetMatrix();
+   // These are captured independently of the controller.
+   IDispatcher* dispatcher = &m_dispatcher;
 
-   m_exportTask = std::async(std::launch::async,
-      [this, matrixCopy = std::move(matrixCopy), path]()
+   std::weak_ptr<ExportLifetime> weakLifetime =
+      m_exportLifetime;
+
+   m_exportTask = std::async(
+      std::launch::async,
+      [
+         dispatcher,
+         weakLifetime,
+         exportFunction = std::move(exportFunction)
+      ]() mutable
       {
-         m_exportService.ExportMatrixAsText(matrixCopy, path);
+         std::string errorMessage;
 
-         m_view.CallAfter([this]()
+         try
+         {
+            exportFunction();
+         }
+         catch (const std::exception& e)
+         {
+            errorMessage = e.what();
+         }
+         catch (...)
+         {
+            errorMessage = "Unknown error during export.";
+         }
+
+         dispatcher->Post(
+            [
+               weakLifetime,
+               errorMessage = std::move(errorMessage)
+            ]() mutable
             {
-               m_view.SetExportEnabled(true);
-            });
+               // Check whether the controller still exists.
+               const auto lifetime = weakLifetime.lock();
+
+               if (!lifetime)
+                  return;
+
+               if (!lifetime->alive.load())
+                  return;
+
+               auto* view = lifetime->view;
+
+               if (!view)
+                  return;
+
+               view->SetExportEnabled(true);
+
+               if (!errorMessage.empty())
+                  view->ShowError(errorMessage);
+            }
+         );
       }
    );
 }
 
-void SuperSpectrogramController::ExportCurrentView(const std::string& path)
+
+void SuperSpectrogramController::ExportMatrix(
+   const std::filesystem::path& path
+)
 {
-   // UI thread: disable button
-   m_view.SetExportEnabled(false);
+   auto matrixCopy = m_model.GetMatrix();
 
-   // UI thread: capture bitmap
-   wxBitmap bmp = m_view.RenderToBitmap();
+   auto* exportService = &m_exportService;
 
-   // Copy bitmap (safe for thread use)
-   wxBitmap bmpCopy = bmp;
-
-   m_exportTask = std::async(std::launch::async,
-      [this, bmpCopy, path]()
+   StartExport(
+      [
+         exportService,
+         matrixCopy = std::move(matrixCopy),
+         path
+      ]()
       {
-         m_exportService.ExportViewAsPNG(bmpCopy, path);
+         if (!exportService->ExportMatrixAsText(
+            matrixCopy,
+            path))
+         {
+            throw std::runtime_error(
+               "Unable to write the exported matrix."
+            );
+         }
+      }
+   );
+}
 
-         m_view.CallAfter([this]()
-            {
-               m_view.SetExportEnabled(true);
-            });
+
+void SuperSpectrogramController::ExportCurrentView(
+   const std::filesystem::path& path
+)
+{
+   // Rendering must happen on the UI thread.
+   auto image = m_view.RenderToImageBuffer();
+
+   if (!image.IsValid())
+   {
+      m_view.ShowError(
+         "Unable to render the spectrogram image."
+      );
+      return;
+   }
+
+   auto* exportService = &m_exportService;
+
+   StartExport(
+      [
+         exportService,
+         image = std::move(image),
+         path
+      ]()
+      {
+         if (!exportService->ExportImageAsPNG(
+            image,
+            path))
+         {
+            throw std::runtime_error(
+               "Unable to write the PNG image."
+            );
+         }
       }
    );
 }
 
 void SuperSpectrogramController::BindView()
 {
-   m_view.NotifyConfigChanged = [this](const SuperSpectrogramConfig& cfg)
+   m_view.SetConfigChangedHandler(
+      [this](const SuperSpectrogramConfig& config)
       {
-         ApplyConfigChange(cfg);
-      };
+         ApplyConfigChange(config);
+      }
+   );
 
-   m_view.NotifyExportRequested =
-      [this](int format, const std::string& path)
+   m_view.SetExportRequestedHandler(
+      [this](
+         SuperSpectrogramExportFormat format,
+         const std::filesystem::path& path)
       {
-         if (format == 0)
+         if (format == SuperSpectrogramExportFormat::Matrix)
             ExportMatrix(path);
-         else
+         else if (format == SuperSpectrogramExportFormat::PNG)
             ExportCurrentView(path);
-      };
+      }
+   );
 }
+

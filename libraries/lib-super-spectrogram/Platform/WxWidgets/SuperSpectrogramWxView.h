@@ -2,7 +2,7 @@
 
   Audacity: A Digital Audio Editor
 
-  SuperSpectrogramView.h
+  SuperSpectrogramWxView.h
 
   Guilherme Pavelski
 
@@ -12,8 +12,11 @@
 
 #include <functional>
 #include <memory>
+#include <string>
 #include <unordered_map>
 #include <vector>
+#include <algorithm>
+#include <utility>
 
 #include <wx/choice.h>
 #include <wx/display.h>
@@ -21,72 +24,80 @@
 #include <wx/wx.h>
 
 #include "Config/SuperSpectrogramConfig.h"
+#include "Config/SuperSpectrogramConstants.h"
 #include "Config/SuperSpectrogramUIOptions.h"
 #include "DataAdapter/SuperSpectrogramFrame.h"
-#include "View/SuperSpectrogramPanel.h"
+#include "Platform/WxWidgets/SuperSpectrogramWxPanel.h"
+#include "Presentation/SuperSpectrogramPresentation.h"
+#include "View/ISuperSpectrogramView.h"
 #include "wxPanelWrapper.h"
 
-class AudacityProject;
-class SuperSpectrogramPanel;
 
-//=================================================================
-// SuperSpectrogramView
-//
-// Main dialog responsible for:
-//
-// - Hosting the spectrogram rendering panel
-// - Managing user controls
-// - Translating UI state into configuration objects
-// - Forwarding user actions to the controller
-//
-// The view owns no DSP or rendering business logic.
-//=================================================================
-
-class SuperSpectrogramView final :
-   public wxDialogWrapper
+class SuperSpectrogramWxView final :
+    public wxDialogWrapper,
+    public ISuperSpectrogramView
 {
 public:
    // ---------------------------------------------------------
    // Construction
    // ---------------------------------------------------------
 
-   SuperSpectrogramView(
+   SuperSpectrogramWxView(
       wxWindow* parent,
       wxWindowID id,
       const TranslatableString& title,
       const wxPoint& pos = wxDefaultPosition
    );
 
-   ~SuperSpectrogramView() override;
+   ~SuperSpectrogramWxView() override;
 
    // ---------------------------------------------------------
    // Controller -> View API
    // ---------------------------------------------------------
 
-   void Render(const SuperSpectrogramFrame& frame);
+   void Render(
+       const SuperSpectrogramFrame& frame
+    ) override;
 
    void ApplyConfig(
       const SuperSpectrogramConfig& config
-   );
+   ) override;
+
+   void ShowError(
+       const std::string& message
+    ) override;
+
+   void ShowWarning(
+       const std::string& message
+    ) override;
+
+    // wxWidgets-specific functionality
 
    wxBitmap RenderToBitmap() const;
 
    void ApplyDataDrivenMinSize();
-
-   void ShowError(const wxString& message);
-   void ShowWarning(const wxString& message);
-
-   void SetExportEnabled(bool enabled);
-
+   
    // ---------------------------------------------------------
    // Controller callbacks
    // ---------------------------------------------------------
 
-   std::function<void(const SuperSpectrogramConfig&)>
-      NotifyConfigChanged;
+   void SetExportEnabled(bool enabled) override;
 
-   std::function<void(int format, const std::string& path)>
-      NotifyExportRequested;
+   SuperSpectrogram::ImageBuffer RenderToImageBuffer() const override;
+
+   void SetConfigChangedHandler(
+      ConfigChangedHandler handler
+   ) override
+   {
+      mConfigChangedHandler = std::move(handler);
+   }
+
+   void SetExportRequestedHandler(
+      ExportRequestedHandler handler
+   ) override
+   {
+      mExportRequestedHandler = std::move(handler);
+   }
 
 private:
    // ---------------------------------------------------------
@@ -140,10 +151,6 @@ private:
       const SuperSpectrogramConfig& config
    );
 
-   void ApplyConfigToPanel(
-      const SuperSpectrogramConfig& config
-   );
-
    SuperSpectrogramConfig BuildConfigFromUI() const;
 
    // ---------------------------------------------------------
@@ -169,6 +176,9 @@ private:
 
    wxButton* mExportButton = nullptr;
 
+   ConfigChangedHandler mConfigChangedHandler;
+   ExportRequestedHandler mExportRequestedHandler;
+
    // ---------------------------------------------------------
    // Choice mappings
    //
@@ -176,17 +186,21 @@ private:
    // index -> value
    // ---------------------------------------------------------
 
-   std::unordered_map<int, int> mNoiseFloorIndexMap;
-   std::unordered_map<int, int> mHighestNoteIndexMap;
-   std::unordered_map<wxString, int> mColormapIndexMap;
-   std::unordered_map<int, int> mNoteNamingIndexMap;
-   std::unordered_map<int, int> mTimeTickIndexMap;
+    std::unordered_map<int, int> mNoiseFloorIndexMap;
+    std::unordered_map<int, int> mHighestNoteIndexMap;
+    std::unordered_map<std::string, int> mColormapIndexMap;
+    std::unordered_map<SuperSpectrogramConfig::NoteNaming, int>
+       mNoteNamingIndexMap;
+    std::unordered_map<SuperSpectrogramConfig::TimeTickMode, int>
+       mTimeTickIndexMap;
 
-   std::unordered_map<int, int> mNoiseFloorValueMap;
-   std::unordered_map<int, int> mHighestNoteValueMap;
-   std::unordered_map<int, wxString> mColormapValueMap;
-   std::unordered_map<int, int> mNoteNamingValueMap;
-   std::unordered_map<int, int> mTimeTickValueMap;
+    std::unordered_map<int, int> mNoiseFloorValueMap;
+    std::unordered_map<int, int> mHighestNoteValueMap;
+    std::unordered_map<int, std::string> mColormapValueMap;
+    std::unordered_map<int, SuperSpectrogramConfig::NoteNaming>
+       mNoteNamingValueMap;
+    std::unordered_map<int, SuperSpectrogramConfig::TimeTickMode>
+       mTimeTickValueMap;
 
    // ---------------------------------------------------------
    // Initial UI state
@@ -194,11 +208,11 @@ private:
 
    bool mInitialShowNoteLines = true;
 
-   // ---------------------------------------------------------
-   // Rendering panel
-   // ---------------------------------------------------------
+    // Framework-independent presentation state
+    std::shared_ptr<SuperSpectrogramPresentation> mPresentation;
 
-   std::unique_ptr<SuperSpectrogramPanel> mPanel;
+    // Native wxWidgets child window
+    SuperSpectrogramWxPanel* mPanel = nullptr;
 
    wxDECLARE_EVENT_TABLE();
 };

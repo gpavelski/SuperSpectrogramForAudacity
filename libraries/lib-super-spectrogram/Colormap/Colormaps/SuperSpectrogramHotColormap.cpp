@@ -9,34 +9,48 @@
 *******************************************************************/
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <memory>
+#include <vector>
 
 #include "Colormap/SuperSpectrogramColormap.h"
 #include "Colormap/SuperSpectrogramColormapRegistration.h"
 
 namespace
 {
-   constexpr wxChar idHot[] = L"hot";
-   constexpr wxChar nameHot[] = L"Hot";
-
-   std::vector<wxColour> HotColormap()
+   std::vector<SuperSpectrogram::Color> HotColormap()
    {
-      std::vector<wxColour> cmap(256);
+      std::vector<SuperSpectrogram::Color> cmap(256);
 
-      for (int i = 0; i < 256; ++i) {
-         double x = i / 255.0;
+      for (int i = 0; i < 256; ++i)
+      {
+         const double x = i / 255.0;
 
-         double r = std::min(1.0, 3 * x);
-         double g = std::clamp(3 * x - 1.0, 0.0, 1.0);
-         double b = std::clamp(3 * x - 2.0, 0.0, 1.0);
+         const double r = std::min(1.0, 3.0 * x);
+         const double g = std::clamp(3.0 * x - 1.0, 0.0, 1.0);
+         const double b = std::clamp(3.0 * x - 2.0, 0.0, 1.0);
 
-         cmap[i] = wxColour(r * 255, g * 255, b * 255);
+         cmap[i] = {
+            static_cast<std::uint8_t>(r * 255.0),
+            static_cast<std::uint8_t>(g * 255.0),
+            static_cast<std::uint8_t>(b * 255.0)
+         };
       }
 
       return cmap;
    }
 
-   using Hot = LUTColormapGenerator<idHot, nameHot, HotColormap>;
-
-   // Automatically register the colormap
-   ColormapRegistrar<idHot, nameHot, HotColormap> sHotRegistrar;
+   ColormapRegistrar sHotRegistrar{
+       "hot",
+       "Hot",
+       []() -> std::unique_ptr<IColormap>
+       {
+           return std::make_unique<LUTColormap>(
+               "hot",
+               "Hot",
+               HotColormap()
+           );
+       }
+   };
 }

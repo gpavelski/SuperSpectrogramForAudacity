@@ -10,69 +10,89 @@
 
 #pragma once
 
-#include <memory>
-#include <fstream>
+#include <atomic>
+#include <exception>
+#include <filesystem>
+#include <functional>
 #include <future>
+#include <memory>
 #include <string>
+#include <utility>
 
 #include "AudioExtractor/SuperSpectrogramAudioExtractor.h"
+#include "Config/SuperSpectrogramConfig.h"
+#include "Core/Interfaces/IDispatcher.h"
+#include "Core/Interfaces/ISuperSpectrogramSession.h"
+#include "Core/Types/SuperSpectrogramExportFormat.h"
 #include "DataAdapter/SuperSpectrogramExportService.h"
 #include "Model/SuperSpectrogramModel.h"
-#include "View/SuperSpectrogramView.h"
-#include "Config/SuperSpectrogramConfig.h"
-
-class SuperSpectrogramSession;
+#include "View/ISuperSpectrogramView.h"
 
 class SuperSpectrogramController
 {
 public:
    SuperSpectrogramController(
-      SuperSpectrogramAudioExtractor& extractor,
       SuperSpectrogramExportService& exportService,
       SuperSpectrogramModel& model,
-      SuperSpectrogramSession& session,
-      SuperSpectrogramView& view
+      ISuperSpectrogramSession& session,
+      ISuperSpectrogramView& view,
+      IDispatcher& dispatcher
    );
 
-   // Lifecycle
-   bool Initialize();
-   void BindView();
+    ~SuperSpectrogramController();
 
-   // Core orchestration entry point
-   void Recompute();
+    SuperSpectrogramController(
+        const SuperSpectrogramController&
+    ) = delete;
 
-   // Configuration update entry point
-   void ApplyConfigChange(const SuperSpectrogramConfig& newConfig);
+    SuperSpectrogramController& operator=(
+        const SuperSpectrogramController&
+    ) = delete;
 
-   struct ConfigDiff
-   {
-      bool needsRecompute{ false };
-      bool needsViewUpdate{ false };
-   };
+    bool Initialize();
+    void BindView();
 
-   ConfigDiff ComputeDiff(
-      const SuperSpectrogramConfig& oldCfg,
-      const SuperSpectrogramConfig& newCfg
-   ) const;
+    void Recompute();
+
+    void ApplyConfigChange(
+        const SuperSpectrogramConfig& newConfig
+    );
+
+    struct ConfigDiff
+    {
+        bool needsRecompute{ false };
+        bool needsViewUpdate{ false };
+    };
+
+    ConfigDiff ComputeDiff(
+        const SuperSpectrogramConfig& oldCfg,
+        const SuperSpectrogramConfig& newCfg
+    ) const;
 
 private:
-   // Export workflows
-   void ExportMatrix(const std::string& path);
-   void ExportCurrentView(const std::string& path);
+    void ExportMatrix(const std::filesystem::path& path);
+    void ExportCurrentView(const std::filesystem::path& path);
 
-   // View orchestration helpers
-   void UpdateViewLayout();
+    void StartExport(std::function<void()> exportFunction);
 
-private:
-   SuperSpectrogramAudioExtractor& m_extractor;
-   SuperSpectrogramExportService& m_exportService;
+    struct ExportLifetime
+    {
+       std::atomic_bool alive{ true };
+       ISuperSpectrogramView* view = nullptr;
+    };
 
-   SuperSpectrogramModel& m_model;
-   SuperSpectrogramSession& m_session;
-   SuperSpectrogramView& m_view;
+    std::shared_ptr<ExportLifetime> m_exportLifetime =
+       std::make_shared<ExportLifetime>();
 
-   SuperSpectrogramConfig m_lastAppliedConfig;
+    SuperSpectrogramExportService& m_exportService;
+    SuperSpectrogramModel& m_model;
 
-   std::future<void> m_exportTask;
+    ISuperSpectrogramSession& m_session;
+    ISuperSpectrogramView& m_view;
+
+    IDispatcher& m_dispatcher;
+
+    std::future<void> m_exportTask;
 };
+
 

@@ -2,19 +2,20 @@
 
   Audacity: A Digital Audio Editor
 
-  SuperSpectrogramSession.cpp
+  SuperSpectrogramWxSession.cpp
 
   Guilherme Pavelski
 
 **********************************************************************/
 
-#include "View/SuperSpectrogramSession.h"
+#include "Platform/WxWidgets/SuperSpectrogramWxSession.h"
+#include "Platform/WxWidgets/WxDispatcher.h"
 #include "Controller/SuperSpectrogramController.h"
 
 //------------------------------------------------------------
 // Construction / Destruction
 //------------------------------------------------------------
-SuperSpectrogramSession::SuperSpectrogramSession(
+SuperSpectrogramWxSession::SuperSpectrogramWxSession(
    AudacityProject& project,
    wxWindow* parent)
    :
@@ -23,7 +24,7 @@ SuperSpectrogramSession::SuperSpectrogramSession(
 {
 }
 
-SuperSpectrogramSession::~SuperSpectrogramSession()
+SuperSpectrogramWxSession::~SuperSpectrogramWxSession()
 {
    Destroy();
 }
@@ -31,7 +32,7 @@ SuperSpectrogramSession::~SuperSpectrogramSession()
 //------------------------------------------------------------
 // Public API
 //------------------------------------------------------------
-void SuperSpectrogramSession::Show()
+void SuperSpectrogramWxSession::Show()
 {
    if (mView) {
       mView->Raise();
@@ -42,33 +43,103 @@ void SuperSpectrogramSession::Show()
    Create();
 }
 
-bool SuperSpectrogramSession::InitializeAudio()
+bool SuperSpectrogramWxSession::InitializeAudio()
 {
-   auto result = mAudioExtractor->Extract();
+   mAudio.reset();
 
-   if (result.status != SuperSpectrogramAudioExtractor::AudioExtractionResult::Status::Success)
+   if (!mAudioExtractor)
       return false;
 
-   mAudio = AudioData{
-      std::move(*result.data),
-      result.length,
-      result.rate
+   auto result = mAudioExtractor->Extract();
+
+   using Status =
+      SuperSpectrogramAudioExtractor::AudioExtractionResult::Status;
+
+   switch (result.status)
+   {
+   case Status::Success:
+      break;
+
+   case Status::RateTooLow:
+      wxMessageBox(
+         "Sampling rate too low (min 8820 Hz)",
+         "Super Spectrogram",
+         wxOK | wxICON_ERROR
+      );
+      return false;
+
+   case Status::TooShort:
+      wxMessageBox(
+         "Not enough samples selected.",
+         "Super Spectrogram",
+         wxOK | wxICON_ERROR
+      );
+      return false;
+
+   case Status::MismatchedSampleRate:
+      wxMessageBox(
+         "Tracks must share same sample rate.",
+         "Super Spectrogram",
+         wxOK | wxICON_ERROR
+      );
+      return false;
+
+   case Status::ReadError:
+      wxMessageBox(
+         "Audio analysis failed. Try rendering or resetting processing.",
+         "Super Spectrogram",
+         wxOK | wxICON_ERROR
+      );
+      return false;
+
+   case Status::Truncated:
+      wxMessageBox(
+         "Audio truncated for analysis.",
+         "Super Spectrogram",
+         wxOK | wxICON_WARNING
+      );
+      break;
+
+   case Status::NoSelection:
+      wxMessageBox(
+         "No audio selected.",
+         "Super Spectrogram",
+         wxOK | wxICON_WARNING
+      );
+      return false;
+   }
+
+   if (!result.data)
+      return false;
+
+   mAudio = OwnedAudioData{
+       std::move(*result.data),
+       result.length,
+       result.rate
    };
 
    return true;
 }
 
-const SuperSpectrogramSession::AudioData& SuperSpectrogramSession::GetAudio() const
+SuperSpectrogram::AudioData
+SuperSpectrogramWxSession::GetAudio() const
 {
-   return *mAudio;
+   if (!mAudio)
+      return {};
+
+   return {
+       mAudio->data.get(),
+       mAudio->length,
+       mAudio->rate
+   };
 }
 
-SuperSpectrogramConfig& SuperSpectrogramSession::GetConfig()
+SuperSpectrogramConfig& SuperSpectrogramWxSession::GetConfig()
 {
    return *mConfig;
 }
 
-const SuperSpectrogramConfig& SuperSpectrogramSession::GetConfig() const
+const SuperSpectrogramConfig& SuperSpectrogramWxSession::GetConfig() const
 {
    return *mConfig;
 }
@@ -76,15 +147,17 @@ const SuperSpectrogramConfig& SuperSpectrogramSession::GetConfig() const
 //------------------------------------------------------------
 // Lifecycle
 //------------------------------------------------------------
-void SuperSpectrogramSession::Create()
+void SuperSpectrogramWxSession::Create()
 {
    // --- Core services ---
    mAudioExtractor = std::make_unique<SuperSpectrogramAudioExtractor>(mProject);
    mExportService = std::make_unique<SuperSpectrogramExportService>();
    mModel = std::make_unique<SuperSpectrogramModel>();
-   mConfig = std::make_unique<SuperSpectrogramConfig>();
-
-   mConfig->Load();
+   mConfigRepository =
+      std::make_unique<WxConfigRepository>();
+   mConfig = std::make_unique<SuperSpectrogramConfig>(
+      mConfigRepository->Load()
+   );
 
    // ------------------------------------------------------------
    // Resolve window geometry from config
@@ -114,7 +187,7 @@ void SuperSpectrogramSession::Create()
    }
 
    // --- View ---
-   mView = new SuperSpectrogramView(
+   mView = new SuperSpectrogramWxView(
       mParent,
       wxID_ANY,
       XO("Super Spectrogram"),
@@ -122,6 +195,9 @@ void SuperSpectrogramSession::Create()
    );
 
    mView->SetSize(size);
+
+   // --- Dispatcher ---
+   mDispatcher = std::make_unique<WxDispatcher>(*mView);
 
    // ------------------------------------------------------------
    // Persist window geometry on resize
@@ -143,7 +219,7 @@ void SuperSpectrogramSession::Create()
          win.posY = pos.y;
          win.valid = true;
 
-         mConfig->Save();
+         mConfigRepository->Save(*mConfig);
       }
 
       evt.Skip();
@@ -151,11 +227,11 @@ void SuperSpectrogramSession::Create()
 
    // --- Controller ---
    mController = std::make_unique<SuperSpectrogramController>(
-      *mAudioExtractor,
       *mExportService,
       *mModel,
       *this,
-      *mView
+      *mView,
+      *mDispatcher
    );
 
    mController->BindView();
@@ -181,7 +257,7 @@ void SuperSpectrogramSession::Create()
          win.posY = pos.y;
          win.valid = true;
 
-         mConfig->Save();
+         mConfigRepository->Save(*mConfig);
       }
 
       Destroy();
@@ -191,21 +267,30 @@ void SuperSpectrogramSession::Create()
    mView->Show(true);
 }
 
-void SuperSpectrogramSession::Destroy()
+void SuperSpectrogramWxSession::Destroy()
 {
-   if (mView) {
+   // Stop the controller while its dependencies are still alive.
+   mController.reset();
+
+   // Release the dispatcher before destroying its event handler.
+   mDispatcher.reset();
+
+   if (mView)
+   {
       mView->Destroy();
       mView = nullptr;
    }
 
-   mController.reset();
    mAudioExtractor.reset();
    mModel.reset();
    mExportService.reset();
+
    mConfig.reset();
+   mConfigRepository.reset();
+   mAudio.reset();
 }
 
-void SuperSpectrogramSession::SaveWindowGeometry()
+void SuperSpectrogramWxSession::SaveWindowGeometry()
 {
    if (!mView || !mConfig)
       return;
@@ -220,5 +305,13 @@ void SuperSpectrogramSession::SaveWindowGeometry()
    win.posY = pos.y;
    win.valid = true;
 
-   mConfig->Save();
+   mConfigRepository->Save(*mConfig);
+}
+
+void SuperSpectrogramWxSession::SaveConfig()
+{
+   if (!mConfigRepository || !mConfig)
+      return;
+
+   mConfigRepository->Save(*mConfig);
 }

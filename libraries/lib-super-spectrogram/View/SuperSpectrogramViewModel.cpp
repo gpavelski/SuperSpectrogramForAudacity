@@ -10,31 +10,37 @@
 
 #include "View/SuperSpectrogramViewModel.h"
 
-/**
- * Initializes default rendering state and registers built-in overlays.
- */
+#include <utility>
+
+//------------------------------------------------------------
+// Constructor
+//------------------------------------------------------------
 SuperSpectrogramViewModel::SuperSpectrogramViewModel()
 {
    SetColormap("jet");
 
-   auto notes = std::make_unique<SuperSpectrogramNotesLinesOverlay>(
-      SuperSpectrogramConfig::NoteNaming::Mixed);
+   auto notes =
+      std::make_unique<SuperSpectrogramNotesLinesOverlay>(
+         SuperSpectrogramConfig::NoteNaming::Mixed
+      );
 
    m_notesOverlay = notes.get();
    m_overlays.push_back(std::move(notes));
 
-   auto time = std::make_unique<SuperSpectrogramTimeTicksOverlay>(
-      SuperSpectrogramConfig::TimeTickMode::Seconds);
+   auto time =
+      std::make_unique<SuperSpectrogramTimeTicksOverlay>(
+         SuperSpectrogramConfig::TimeTickMode::Seconds
+      );
 
    m_timeOverlay = time.get();
    m_overlays.push_back(std::move(time));
 }
 
-// =========================================================
+//------------------------------------------------------------
 // Data lifecycle
-// =========================================================
-
-void SuperSpectrogramViewModel::SetData(const SuperSpectrogramFrame& frame)
+//------------------------------------------------------------
+void SuperSpectrogramViewModel::SetData(
+   const SuperSpectrogramFrame& frame)
 {
    m_data.SetFrame(frame);
 
@@ -55,24 +61,21 @@ void SuperSpectrogramViewModel::Clear()
    m_viewport.Reset();
 }
 
-size_t SuperSpectrogramViewModel::GetColumnCount() const
+std::size_t SuperSpectrogramViewModel::GetColumnCount() const
 {
    return m_data.GetNormalized().empty()
       ? 0
       : m_data.Cols();
 }
 
-// =========================================================
+//------------------------------------------------------------
 // Configuration
-// =========================================================
-
+//------------------------------------------------------------
 void SuperSpectrogramViewModel::SetColormap(
-   const wxString& id)
+   const std::string& id)
 {
    auto cmap =
-      SuperSpectrogramColormapRegistry
-      ::Instance()
-      .Create(id);
+      SuperSpectrogramColormapRegistry::Instance().Create(id);
 
    if (cmap)
    {
@@ -80,11 +83,9 @@ void SuperSpectrogramViewModel::SetColormap(
    }
    else
    {
-      // Fallback for invalid config/plugin removal
+      // Fallback for invalid configuration or removed plugin.
       m_colormap =
-         SuperSpectrogramColormapRegistry
-         ::Instance()
-         .Create("jet");
+         SuperSpectrogramColormapRegistry::Instance().Create("jet");
    }
 }
 
@@ -116,48 +117,51 @@ SuperSpectrogramViewModel::GetTimeTickMode() const
       : SuperSpectrogramConfig::TimeTickMode::None;
 }
 
-// =========================================================
+//------------------------------------------------------------
 // Interaction
-// =========================================================
-
+//------------------------------------------------------------
 bool SuperSpectrogramViewModel::HandleMouse(
    const SuperSpectrogramMouseEvent& e,
-   const wxSize& size)
+   const SuperSpectrogram::Size& size)
 {
-   return m_interactionController.OnMouse(e, m_viewport, size);
+   return m_interactionController.OnMouse(
+      e, m_viewport, size
+   );
 }
 
 bool SuperSpectrogramViewModel::HandleWheel(
    const SuperSpectrogramMouseEvent& e,
-   const wxSize& size)
+   const SuperSpectrogram::Size& size)
 {
-   return m_interactionController.OnWheel(e, m_viewport, size);
+   return m_interactionController.OnWheel(
+      e, m_viewport, size
+   );
 }
 
-// =========================================================
+//------------------------------------------------------------
 // Rendering
-// =========================================================
-
+//------------------------------------------------------------
 bool SuperSpectrogramViewModel::HasData() const
 {
-   return !m_data.GetNormalized().empty() && m_colormap != nullptr;
+   return !m_data.GetNormalized().empty() &&
+      m_colormap != nullptr;
 }
 
 SuperSpectrogramRenderContext
 SuperSpectrogramViewModel::BuildRenderContext() const
 {
    return SuperSpectrogramRenderContext{
-      m_data.GetNormalized(),
-      m_data.Rows(),
-      m_data.Cols(),
-      *m_colormap,
-      m_viewport
+       m_data.GetNormalized(),
+       m_data.Rows(),
+       m_data.Cols(),
+       *m_colormap,
+       m_viewport
    };
 }
 
 void SuperSpectrogramViewModel::RenderOverlays(
-   wxDC& dc,
-   const wxSize& size) const
+   SuperSpectrogram::IDrawingContext& dc,
+   const SuperSpectrogram::Size& size) const
 {
    for (const auto& overlay : m_overlays)
    {

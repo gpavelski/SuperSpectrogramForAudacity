@@ -10,21 +10,22 @@
 
 #pragma once
 
+#include <filesystem>
 #include <vector>
-#include <string>
-#include <fstream>
-#include <wx/bitmap.h>
+
+#include "Core/Types/ImageBuffer.h"
 
 class SuperSpectrogramExportService
 {
 public:
-   void ExportMatrixAsText(
+   bool ExportMatrixAsText(
       const std::vector<std::vector<double>>& matrix,
-      const std::string& filePath
-   );
+      const std::filesystem::path& filePath
+   ) const;
 
-   void ExportViewAsPNG(
-      const wxBitmap& bitmap,
-      const std::string& filePath
-   );
+   bool ExportImageAsPNG(
+      const SuperSpectrogram::ImageBuffer& image,
+      const std::filesystem::path& filePath
+   ) const;
 };
+

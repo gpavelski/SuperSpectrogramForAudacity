@@ -10,62 +10,73 @@
 
 #pragma once
 
-#include <wx/config.h>
+#include <string>
 
 #include "Config/SuperSpectrogramConstants.h"
 
 class SuperSpectrogramConfig
 {
 public:
-   // =========================
-   // Domain configuration enums
-   // =========================
 
-   enum class NoteNaming
-   {
-      Sharps,
-      Flats,
-      Mixed
-   };
+    enum class NoteNaming
+    {
+        Sharps,
+        Flats,
+        Mixed
+    };
 
-   enum class TimeTickMode
-   {
-      None,
-      Seconds,
-      Samples
-   };
+    enum class TimeTickMode
+    {
+        None,
+        Seconds,
+        Samples
+    };
 
-   // =========================
-   // Runtime configuration state
-   // =========================
+    int noiseFloor = -70;
+    int detailLevel = 7;
 
-   int noiseFloor = -70;
-   int detailLevel = 7;
+    std::string colormapId = "jet";
 
-   wxString colormapId = "jet";
-   NoteNaming noteNaming = NoteNaming::Mixed;
-   bool showNoteLines = true;
-   TimeTickMode timeTickMode = TimeTickMode::Seconds;
+    NoteNaming noteNaming = NoteNaming::Mixed;
+    bool showNoteLines = true;
 
-   struct WindowGeometry
-   {
-      int width = SuperSpectrogramConstants::UI::kDefaultWidth;
-      int height = SuperSpectrogramConstants::UI::kDefaultHeight;
-      int posX = wxDefaultCoord;
-      int posY = wxDefaultCoord;
-      bool valid = false;
-   };
+    TimeTickMode timeTickMode = TimeTickMode::Seconds;
 
-   WindowGeometry window;
+    struct WindowGeometry
+    {
+       int width = SuperSpectrogramConstants::UI::kDefaultWidth;
+       int height = SuperSpectrogramConstants::UI::kDefaultHeight;
 
-   // =========================
-   // Persistence API
-   // =========================
+       int posX = -1;
+       int posY = -1;
 
-   void Load();
-   void Save() const;
+       bool valid = false;
 
-private:
-   static const wxString kConfigPath;
+       bool operator==(const WindowGeometry& other) const
+       {
+          return width == other.width
+             && height == other.height
+             && posX == other.posX
+             && posY == other.posY
+             && valid == other.valid;
+       }
+    };
+
+    bool operator==(const SuperSpectrogramConfig& other) const
+    {
+       return noiseFloor == other.noiseFloor
+          && detailLevel == other.detailLevel
+          && colormapId == other.colormapId
+          && noteNaming == other.noteNaming
+          && showNoteLines == other.showNoteLines
+          && timeTickMode == other.timeTickMode
+          && window == other.window;
+    }
+
+    bool operator!=(const SuperSpectrogramConfig& other) const
+    {
+       return !(*this == other);
+    }
+
+    WindowGeometry window;
 };
-

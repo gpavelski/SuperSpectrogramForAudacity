@@ -10,21 +10,17 @@
 
 #pragma once
 
+#include <string>
 #include <vector>
-#include <wx/brush.h>
-#include <wx/dc.h>
-#include <wx/pen.h>
-#include <wx/font.h>
-#include <wx/string.h>
+
+#include "Core/Types/Geometry.h"
+#include "Presentation/IDrawingContext.h"
 
 #include "Config/SuperSpectrogramConfig.h"
 #include "Config/SuperSpectrogramConstants.h"
 #include "Overlay/SuperSpectrogramOverlay.h"
 #include "DataAdapter/SuperSpectrogramDataAdapter.h"
 #include "View/SuperSpectrogramViewport.h"
-
-class SuperSpectrogramDataAdapter;
-class SuperSpectrogramViewport;
 
 class SuperSpectrogramNotesLinesOverlay : public ISpectrogramOverlay
 {
@@ -38,28 +34,25 @@ public:
    void SetNoteNamingStyle(SuperSpectrogramConfig::NoteNaming style);
 
    void Render(
-      wxDC& dc,
-      const wxSize& size,
+      SuperSpectrogram::IDrawingContext& dc,
+      const SuperSpectrogram::Size& size,
       const SuperSpectrogramDataAdapter& data,
       const SuperSpectrogramViewport& viewport
    ) const override;
 
 private:
-   // Rebuilds label cache when naming style changes
    void RebuildLabels(SuperSpectrogramConfig::NoteNaming style);
 
-   // Converts frequency domain value into widget Y coordinate
    double FreqToWidgetY(
       double freq,
-      const wxSize& size,
+      const SuperSpectrogram::Size& size,
       const SuperSpectrogramDataAdapter& data,
       const SuperSpectrogramViewport& viewport
    ) const;
 
 private:
-   std::vector<wxString> m_labels;
+   std::vector<std::string> m_labels;
 
    SuperSpectrogramConfig::NoteNaming m_style;
    bool m_enabled{ true };
 };
-

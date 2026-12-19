@@ -14,27 +14,34 @@
 // Mouse handling (pan)
 //------------------------------------------------------------
 bool SuperSpectrogramInteractionController::OnMouse(
-   const SuperSpectrogramMouseEvent& event,
-   SuperSpectrogramViewport& viewport,
-   const wxSize& size
+    const SuperSpectrogramMouseEvent& event,
+    SuperSpectrogramViewport& viewport,
+    const SuperSpectrogram::Size& size
 )
 {
-   if (event.leftDown)
-   {
-      m_lastMouse = wxPoint(event.x, event.y);
-      return false;
-   }
-   else if (event.dragging)
-   {
-      wxPoint pos(event.x, event.y);
-      wxPoint delta = pos - m_lastMouse;
-      m_lastMouse = pos;
+    if (event.leftDown)
+    {
+        m_lastMouse = { event.x, event.y };
+        return false;
+    }
+    else if (event.dragging)
+    {
+        SuperSpectrogram::Point pos{
+            event.x,
+            event.y
+        };
 
-      viewport.Pan(delta.x, delta.y, size);
-      return true;
-   }
+        int dx = pos.x - m_lastMouse.x;
+        int dy = pos.y - m_lastMouse.y;
 
-   return false;
+        m_lastMouse = pos;
+
+        viewport.Pan(dx, dy, size);
+
+        return true;
+    }
+
+    return false;
 }
 
 //------------------------------------------------------------
@@ -43,16 +50,22 @@ bool SuperSpectrogramInteractionController::OnMouse(
 bool SuperSpectrogramInteractionController::OnWheel(
    const SuperSpectrogramMouseEvent& event,
    SuperSpectrogramViewport& viewport,
-   const wxSize& size
-)
+   const SuperSpectrogram::Size& size)
 {
    if (event.wheelRotation == 0)
       return false;
 
-   double factor = (event.wheelRotation > 0) ? 0.8 : 1.25;
+   if (size.width <= 0 || size.height <= 0)
+      return false;
 
-   double fx = static_cast<double>(event.x) / size.GetWidth();
-   double fy = static_cast<double>(event.y) / size.GetHeight();
+   const double factor =
+      (event.wheelRotation > 0) ? 0.8 : 1.25;
+
+   const double fx =
+      static_cast<double>(event.x) / size.width;
+
+   const double fy =
+      static_cast<double>(event.y) / size.height;
 
    viewport.Zoom(factor, fx, fy);
 

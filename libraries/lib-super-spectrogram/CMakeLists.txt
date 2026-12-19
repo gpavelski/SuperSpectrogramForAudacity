@@ -15,7 +15,7 @@ set(AUDIO_EXTRACTOR_SOURCES
 )
 
 set(CONFIG_SOURCES
-    Config/SuperSpectrogramConfig.cpp
+    Config/IConfigRepository.h
     Config/SuperSpectrogramConfig.h
     Config/SuperSpectrogramConstants.h
     Config/SuperSpectrogramUIOptions.cpp
@@ -29,7 +29,19 @@ set(CONTROLLER_SOURCES
     Controller/SuperSpectrogramInteractionController.h
 )
 
+set(CORE_SOURCES
+    Core/Interfaces/IDispatcher.h
+    Core/Interfaces/ISuperSpectrogramSession.h
+    Core/Types/Color.h
+    Core/Types/Geometry.h
+    Core/Types/Image.h
+    Core/Types/ImageBuffer.h
+    Core/Types/SuperSpectrogramAudioData.h
+    Core/Types/SuperSpectrogramExportFormat.h
+)
+
 set(DATA_ADAPTER_SOURCES
+    DataAdapter/IImageExporter.h
     DataAdapter/SuperSpectrogramDataAdapter.cpp
     DataAdapter/SuperSpectrogramDataAdapter.h
     DataAdapter/SuperSpectrogramExportService.cpp
@@ -58,16 +70,43 @@ set(OVERLAY_SOURCES
     Overlay/SuperSpectrogramOverlay.h
 )
 
+set(PLATFORM_SOURCES
+    Platform/WxWidgets/SuperSpectrogramWxPanel.h
+    Platform/WxWidgets/SuperSpectrogramWxPanel.cpp
+    Platform/WxWidgets/SuperSpectrogramWxSession.cpp
+    Platform/WxWidgets/SuperSpectrogramWxSession.h
+    Platform/WxWidgets/SuperSpectrogramWxView.h
+    Platform/WxWidgets/SuperSpectrogramWxView.cpp
+    Platform/WxWidgets/WxConfigRepository.h
+    Platform/WxWidgets/WxConfigRepository.cpp
+    Platform/WxWidgets/WxDrawingContext.h
+    Platform/WxWidgets/WxDrawingContext.cpp
+    Platform/WxWidgets/WxImageExporter.h
+    Platform/WxWidgets/WxImageExporter.cpp
+    Platform/WxWidgets/WxMemoryPaintSurface.h
+    Platform/WxWidgets/WxMemoryPaintSurface.cpp
+    Platform/WxWidgets/WxPaintSurface.h
+    Platform/WxWidgets/WxPaintSurface.cpp
+    Platform/WxWidgets/WxStringUtils.h
+)
+
+set(PRESENTATION_SOURCES
+    Presentation/IDrawingContext.h
+    Presentation/IPaintSurface.h
+    Presentation/SuperSpectrogramPresentation.h
+    Presentation/SuperSpectrogramPresentation.cpp
+)
+
+set(THIRDPARTY_SOURCES
+    ThirdParty/LodePNG/lodepng.cpp
+    ThirdParty/LodePNG/lodepng.h
+)
+
 set(VIEW_SOURCES
-    View/SuperSpectrogramPanel.cpp
-    View/SuperSpectrogramPanel.h
+    View/ISuperSpectrogramView.h
     View/SuperSpectrogramRenderer.cpp
     View/SuperSpectrogramRenderer.h
     View/SuperSpectrogramRenderContext.h
-    View/SuperSpectrogramSession.cpp
-    View/SuperSpectrogramSession.h
-    View/SuperSpectrogramView.cpp
-    View/SuperSpectrogramView.h
     View/SuperSpectrogramViewModel.cpp
     View/SuperSpectrogramViewModel.h
     View/SuperSpectrogramViewport.cpp
@@ -98,9 +137,13 @@ set(SOURCES
     ${AUDIO_EXTRACTOR_SOURCES}
     ${CONFIG_SOURCES}
     ${CONTROLLER_SOURCES}
+    ${CORE_SOURCES}
     ${DATA_ADAPTER_SOURCES}
     ${MODEL_SOURCES}
     ${OVERLAY_SOURCES}
+    ${PLATFORM_SOURCES}
+    ${PRESENTATION_SOURCES}
+    ${THIRDPARTY_SOURCES}
     ${VIEW_SOURCES}
     ${COLORMAP_SOURCES}
 )

@@ -8,36 +8,47 @@
 
 *******************************************************************/
 
+#include <memory>
+#include <vector>
+
 #include "Colormap/SuperSpectrogramColormap.h"
 #include "Colormap/SuperSpectrogramColormapRegistration.h"
 
 namespace
 {
-   constexpr wxChar idViridis[] = L"viridis";
-   constexpr wxChar nameViridis[] = L"Viridis";
-
-   std::vector<wxColour> ViridisAnchors()
+   std::vector<SuperSpectrogram::Color> ViridisAnchors()
    {
       return {
-          wxColour(68,  1,  84),
-          wxColour(71, 44, 122),
-          wxColour(59, 81, 139),
-          wxColour(44,113,142),
-          wxColour(33,144,141),
-          wxColour(39,173,129),
-          wxColour(92,200, 99),
-          wxColour(170,220,50),
-          wxColour(253,231,37)
+         {  68,   1,  84 },
+         {  71,  44, 122 },
+         {  59,  81, 139 },
+         {  44, 113, 142 },
+         {  33, 144, 141 },
+         {  39, 173, 129 },
+         {  92, 200,  99 },
+         { 170, 220,  50 },
+         { 253, 231,  37 }
       };
    }
 
-   std::vector<wxColour> ViridisColormap()
+   std::vector<SuperSpectrogram::Color> ViridisColormap()
    {
-      return ColormapUtils::BuildFromAnchors(ViridisAnchors());
+      return ColormapUtils::BuildFromAnchors(
+         ViridisAnchors()
+      );
    }
 
-   using Viridis = LUTColormapGenerator<idViridis, nameViridis, ViridisColormap>;
-
-   // Automatically register the colormap
-   ColormapRegistrar<idViridis, nameViridis, ViridisColormap> sViridisRegistrar;
+   ColormapRegistrar sViridisRegistrar{
+       "viridis",
+       "Viridis",
+       []() -> std::unique_ptr<IColormap>
+       {
+           return std::make_unique<LUTColormap>(
+               "viridis",
+               "Viridis",
+               ViridisColormap()
+           );
+       }
+   };
 }
+

@@ -10,33 +10,32 @@
 
 #pragma once
 
-#include <wx/dc.h>
+#include <string>
+
+#include "Core/Types/Geometry.h"
+#include "Presentation/IDrawingContext.h"
 
 #include "Config/SuperSpectrogramConfig.h"
 #include "DataAdapter/SuperSpectrogramDataAdapter.h"
 #include "Overlay/SuperSpectrogramOverlay.h"
 #include "View/SuperSpectrogramViewport.h"
 
-#include <cmath>
-
-// Forward declarations
-class SuperSpectrogramDataAdapter;
-class SuperSpectrogramViewport;
-
 class SuperSpectrogramTimeTicksOverlay : public ISpectrogramOverlay
 {
 public:
-   explicit SuperSpectrogramTimeTicksOverlay(SuperSpectrogramConfig::TimeTickMode mode);
+   explicit SuperSpectrogramTimeTicksOverlay(
+      SuperSpectrogramConfig::TimeTickMode mode);
 
    void SetMode(SuperSpectrogramConfig::TimeTickMode mode);
 
-   SuperSpectrogramConfig::TimeTickMode GetMode() const {
+   SuperSpectrogramConfig::TimeTickMode GetMode() const
+   {
       return m_mode;
-   };
+   }
 
    void Render(
-      wxDC& dc,
-      const wxSize& size,
+      SuperSpectrogram::IDrawingContext& dc,
+      const SuperSpectrogram::Size& size,
       const SuperSpectrogramDataAdapter& data,
       const SuperSpectrogramViewport& viewport
    ) const override;
@@ -46,14 +45,13 @@ public:
 
 private:
    void DrawTickLabel(
-      wxDC& dc,
-      const wxSize& size,
+      SuperSpectrogram::IDrawingContext& dc,
+      const SuperSpectrogram::Size& size,
       double fx,
-      const wxString& label
+      const std::string& label
    ) const;
 
 private:
    SuperSpectrogramConfig::TimeTickMode m_mode;
    bool m_enabled{ true };
 };
-
