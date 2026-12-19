@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  WxImageExporter.cpp
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #include <wx/image.h>
 #include <wx/bitmap.h>
 

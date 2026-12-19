@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  WxDispatcher.h
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #pragma once
 
 #include <wx/event.h>

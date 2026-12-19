@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  IImageExporter.h
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #pragma once
 
 #include <string>

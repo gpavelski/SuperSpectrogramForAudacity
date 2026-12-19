@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  WxDrawingContext.cpp
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #include "Platform/WxWidgets/WxDrawingContext.h"
 
 #include <algorithm>

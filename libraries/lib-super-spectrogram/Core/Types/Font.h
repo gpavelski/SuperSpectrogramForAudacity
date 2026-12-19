@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  Font.h
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #pragma once
 
 namespace SuperSpectrogram

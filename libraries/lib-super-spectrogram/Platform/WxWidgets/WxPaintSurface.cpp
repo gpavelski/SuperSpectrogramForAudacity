@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  WxPaintSurface.cpp
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #include "Platform/WxWidgets/WxPaintSurface.h"
 
 WxPaintSurface::WxPaintSurface(wxWindow* window)

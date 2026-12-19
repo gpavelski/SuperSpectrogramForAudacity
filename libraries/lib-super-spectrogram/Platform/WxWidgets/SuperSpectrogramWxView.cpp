@@ -2,29 +2,11 @@
 
   Audacity: A Digital Audio Editor
 
-  SuperSpectrogramWindow.cpp
+  SuperSpectrogramWxView.cpp
 
   Guilherme Pavelski
 
-*******************************************************************//**
-
- * @class SuperSpectrogramWxView
- * @brief Dialog-based view responsible for presenting the Super Spectrogram UI.
- *
- * This class implements the "View" in the MVC architecture. It owns the
- * SuperSpectrogramWxPanel, which performs the actual rendering of the
- * spectrogram matrix.
- *
- * Responsibilities:
- *  - Create and manage all UI controls (toolbar, selectors, export button).
- *  - Own and update the SuperSpectrogramWxPanel for visualization.
- *  - Forward user interactions to the controller via callback functions.
- *  - Apply configuration and data received from the controller.
- *  - Manage layout and sizing based on spectrogram content.
- *  - Provide rendering output (e.g., bitmap export) to the controller.
- *
- * 
-*//*******************************************************************/
+********************************************************************/
 
 #include <cstddef>
 #include <cstdint>
