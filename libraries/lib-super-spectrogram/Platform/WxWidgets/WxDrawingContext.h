@@ -1,3 +1,12 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  WxDrawingContext.h
+
+  Guilherme Pavelski
+
+*******************************************************************/
 
 #pragma once
 

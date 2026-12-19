@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  IPaintSurface.h
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #pragma once
 
 #include "Presentation/IDrawingContext.h"

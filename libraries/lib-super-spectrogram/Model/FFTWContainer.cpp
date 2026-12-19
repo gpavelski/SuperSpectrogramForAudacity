@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  FFTWContainer.cpp
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #include "Model/FFTWContainer.h"
 
 FFTWContainer::FFTWContainer(int numSegments, int windowLength)

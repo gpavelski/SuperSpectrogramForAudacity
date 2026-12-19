@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  FFTWContainer.h
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #pragma once
 
 #include <vector>

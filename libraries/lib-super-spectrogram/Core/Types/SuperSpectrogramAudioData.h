@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  SuperSpectrogramAudioData.h
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #pragma once
 
 #include <cstddef>

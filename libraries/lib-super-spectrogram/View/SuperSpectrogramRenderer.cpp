@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  SuperSpectrogramRenderer.cpp
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>

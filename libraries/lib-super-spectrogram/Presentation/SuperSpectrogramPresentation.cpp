@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  SuperSpectrogramPresentation.cpp
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #include "Presentation/SuperSpectrogramPresentation.h"
 
 void SuperSpectrogramPresentation::SetData(

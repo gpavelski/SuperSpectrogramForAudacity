@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  Geometry.h
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #pragma once
 
 namespace SuperSpectrogram

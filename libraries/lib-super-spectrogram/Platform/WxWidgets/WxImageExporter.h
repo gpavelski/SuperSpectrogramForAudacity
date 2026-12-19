@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  WxImageExporter.h
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #pragma once
 
 #include "DataAdapter/IImageExporter.h"

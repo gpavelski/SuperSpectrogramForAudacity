@@ -1,3 +1,13 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  WxConfigRepository.h
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #pragma once
 
 #include "Config/IConfigRepository.h"

@@ -1,4 +1,15 @@
+/**********************************************************************
+
+  Audacity: A Digital Audio Editor
+
+  WxMemoryPaintSurface.cpp
+
+  Guilherme Pavelski
+
+*******************************************************************/
+
 #include "Platform/WxWidgets/WxMemoryPaintSurface.h"
+
 
 WxMemoryPaintSurface::WxMemoryPaintSurface(wxBitmap& bitmap)
     : mDc(bitmap),
