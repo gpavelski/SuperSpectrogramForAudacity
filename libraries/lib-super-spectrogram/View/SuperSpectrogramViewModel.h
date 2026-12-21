@@ -14,14 +14,13 @@
 #include <string>
 #include <vector>
 
-#include "Core/Types/Geometry.h"
-#include "Presentation/IDrawingContext.h"
-
 #include "Config/SuperSpectrogramConfig.h"
 #include "Colormap/SuperSpectrogramColormap.h"
 #include "Colormap/SuperSpectrogramColormapRegistry.h"
+#include "Core/Interfaces/IDrawingContext.h"
+#include "Core/Types/Geometry.h"
+#include "Core/Types/SuperSpectrogramFrame.h"
 #include "DataAdapter/SuperSpectrogramDataAdapter.h"
-#include "DataAdapter/SuperSpectrogramFrame.h"
 #include "Controller/SuperSpectrogramInteractionController.h"
 #include "View/SuperSpectrogramMouseEvent.h"
 #include "View/SuperSpectrogramViewport.h"
@@ -29,6 +28,7 @@
 #include "View/SuperSpectrogramRenderContext.h"
 #include "Overlay/SuperSpectrogramNotesLinesOverlay.h"
 #include "Overlay/SuperSpectrogramTimeTicksOverlay.h"
+
 
 class SuperSpectrogramViewModel
 {

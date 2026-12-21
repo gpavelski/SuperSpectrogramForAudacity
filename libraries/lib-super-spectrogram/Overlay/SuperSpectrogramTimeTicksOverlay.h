@@ -13,12 +13,12 @@
 #include <string>
 
 #include "Core/Types/Geometry.h"
-#include "Presentation/IDrawingContext.h"
-
+#include "Core/Interfaces/IDrawingContext.h"
 #include "Config/SuperSpectrogramConfig.h"
 #include "DataAdapter/SuperSpectrogramDataAdapter.h"
 #include "Overlay/SuperSpectrogramOverlay.h"
 #include "View/SuperSpectrogramViewport.h"
+
 
 class SuperSpectrogramTimeTicksOverlay : public ISpectrogramOverlay
 {

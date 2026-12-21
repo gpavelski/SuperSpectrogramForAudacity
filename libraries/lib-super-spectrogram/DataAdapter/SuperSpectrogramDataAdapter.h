@@ -15,7 +15,8 @@
 #include <algorithm>
 #include <vector>
 
-#include "DataAdapter/SuperSpectrogramFrame.h"
+#include "Core/Types/SuperSpectrogramFrame.h"
+
 
 class SuperSpectrogramDataAdapter
 {

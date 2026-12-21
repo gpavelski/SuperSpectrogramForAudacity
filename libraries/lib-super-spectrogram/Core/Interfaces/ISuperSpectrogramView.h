@@ -54,8 +54,6 @@ public:
         bool enabled
     ) = 0;
 
-    virtual SuperSpectrogram::ImageBuffer RenderToImageBuffer() const = 0;
-
     virtual void SetConfigChangedHandler(
         ConfigChangedHandler handler
     ) = 0;

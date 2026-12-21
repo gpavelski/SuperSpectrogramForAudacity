@@ -11,6 +11,7 @@
 #include "Platform/WxWidgets/SuperSpectrogramWxSession.h"
 #include "Platform/WxWidgets/WxDispatcher.h"
 #include "Controller/SuperSpectrogramController.h"
+#include "DataAdapter/SuperSpectrogramExportCoordinator.h"
 
 //------------------------------------------------------------
 // Construction / Destruction
@@ -150,11 +151,18 @@ const SuperSpectrogramConfig& SuperSpectrogramWxSession::GetConfig() const
 void SuperSpectrogramWxSession::Create()
 {
    // --- Core services ---
-   mAudioExtractor = std::make_unique<SuperSpectrogramAudioExtractor>(mProject);
-   mExportService = std::make_unique<SuperSpectrogramExportService>();
-   mModel = std::make_unique<SuperSpectrogramModel>();
+   mAudioExtractor =
+      std::make_unique<SuperSpectrogramAudioExtractor>(mProject);
+
+   mExportService =
+      std::make_unique<SuperSpectrogramExportService>();
+
+   mModel =
+      std::make_unique<SuperSpectrogramModel>();
+
    mConfigRepository =
       std::make_unique<WxConfigRepository>();
+
    mConfig = std::make_unique<SuperSpectrogramConfig>(
       mConfigRepository->Load()
    );
@@ -199,6 +207,13 @@ void SuperSpectrogramWxSession::Create()
    // --- Dispatcher ---
    mDispatcher = std::make_unique<WxDispatcher>(*mView);
 
+   // -- Export Coordinator --
+   mExportCoordinator =
+      std::make_unique<SuperSpectrogramExportCoordinator>(
+         *mExportService,
+         *mDispatcher
+      );
+
    // ------------------------------------------------------------
    // Persist window geometry on resize
    // ------------------------------------------------------------
@@ -227,11 +242,11 @@ void SuperSpectrogramWxSession::Create()
 
    // --- Controller ---
    mController = std::make_unique<SuperSpectrogramController>(
-      *mExportService,
       *mModel,
       *this,
       *mView,
-      *mDispatcher
+      *mView,
+      *mExportCoordinator
    );
 
    mController->BindView();

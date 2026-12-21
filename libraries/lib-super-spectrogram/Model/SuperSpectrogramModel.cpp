@@ -10,77 +10,81 @@
 
 #include "Model/SuperSpectrogramModel.h"
 
-SuperSpectrogramModel::SuperSpectrogramModel()
-{
-}
+#include <stdexcept>
 
-//------------------------------------------------------------
-// Core computation (moved from Recalc)
-//------------------------------------------------------------
+SuperSpectrogramModel::SuperSpectrogramModel() = default;
+
+
 void SuperSpectrogramModel::Compute(
-   const float* data,
-   size_t len,
-   double rate,
-   const Parameters& params)
+    const float* data,
+    std::size_t length,
+    double sampleRate,
+    const SuperSpectrogramAnalysisParameters& params
+)
 {
-   if (!data || len == 0)
-      return;
+    if (!data || length == 0 || sampleRate <= 0.0)
+        throw std::invalid_argument("Invalid audio input.");
 
-   const double targetRate = MapDetailToTargetRate(params.detailLevel);
+    const double targetRate =
+        MapDetailToTargetRate(params.detailLevel);
 
-   // --- Decimation ---
-   Decimator decimator(rate, targetRate);
-   auto decimatedSignal = decimator.process(data, len);
+    // Decimation
+    Decimator decimator(sampleRate, targetRate);
+    auto decimatedSignal = decimator.process(data, length);
 
-   // --- STFT ---
-   STFTProcessor stftProcessor(params.detailLevel);
-   stftProcessor.setLowerThreshold(params.noiseFloor);
+    // STFT
+    STFTProcessor stftProcessor(params.detailLevel);
+    stftProcessor.setLowerThreshold(params.noiseFloor);
 
-   mMatrix = stftProcessor.processFullSTFTMatrix(decimatedSignal);
+    auto matrix = stftProcessor.processFullSTFTMatrix(decimatedSignal);
 
-   // --- Metadata ---
-   mMaxFreq = targetRate / 2.0;
-   mNumSamples = stftProcessor.getResizedSignalLength();
+    // Commit the new result only after computation succeeds.
+    mMatrix = std::move(matrix);
+
+    // Analysis metadata
+    mMaxFreq = targetRate / 2.0;
+    mNumSamples = stftProcessor.getResizedSignalLength();
 }
+
 
 SuperSpectrogramFrame SuperSpectrogramModel::ComputeFrame(
-   const float* data,
-   size_t len,
-   double rate,
-   const Parameters& params)
+    const float* data,
+    std::size_t length,
+    double sampleRate,
+    const SuperSpectrogramAnalysisParameters& params
+)
 {
-   Compute(data, len, rate, params);
+    Compute(data, length, sampleRate, params);
 
-   SuperSpectrogramFrame frame;
+    SuperSpectrogramFrame frame;
 
-   frame.matrix = GetMatrix();
+    frame.matrix = mMatrix;
 
-   // Analysis-domain
-   frame.analysisMaxFreq = GetAnalysisMaxFreq();
-   frame.analysisNumSamples = GetAnalysisNumSamples();
+    frame.analysisMaxFreq = mMaxFreq;
+    frame.analysisNumSamples = mNumSamples;
 
-   // Source-domain
-   frame.originalNumSamples = len;
-   frame.originalSampleRate = rate;
+    frame.originalNumSamples = length;
+    frame.originalSampleRate = sampleRate;
 
-   return frame;
+    return frame;
 }
 
-//------------------------------------------------------------
-// Outputs
-//------------------------------------------------------------
+
 const std::vector<std::vector<double>>&
 SuperSpectrogramModel::GetMatrix() const
 {
-   return mMatrix;
+    return mMatrix;
 }
+
 
 double SuperSpectrogramModel::GetAnalysisMaxFreq() const
 {
-   return mMaxFreq;
+    return mMaxFreq;
 }
 
-size_t SuperSpectrogramModel::GetAnalysisNumSamples() const
+
+std::size_t SuperSpectrogramModel::GetAnalysisNumSamples() const
 {
-   return mNumSamples;
+    return mNumSamples;
 }
+

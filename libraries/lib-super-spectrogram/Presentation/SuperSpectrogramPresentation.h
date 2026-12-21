@@ -15,8 +15,8 @@
 
 #include "Config/SuperSpectrogramConfig.h"
 #include "Core/Types/Geometry.h"
-#include "DataAdapter/SuperSpectrogramFrame.h"
-#include "Presentation/IPaintSurface.h"
+#include "Core/Types/SuperSpectrogramFrame.h"
+#include "Core/Interfaces/IPaintSurface.h"
 #include "View/SuperSpectrogramMouseEvent.h"
 #include "View/SuperSpectrogramRenderer.h"
 #include "View/SuperSpectrogramViewModel.h"

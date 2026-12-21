@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "DataAdapter/IImageExporter.h"
+#include "Core/Interfaces/IImageExporter.h"
 
 class WxImageExporter : public IImageExporter
 {

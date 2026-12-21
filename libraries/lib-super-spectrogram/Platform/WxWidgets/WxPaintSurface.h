@@ -13,8 +13,9 @@
 #include <wx/dcbuffer.h>
 #include <wx/window.h>
 
-#include "Presentation/IPaintSurface.h"
+#include "Core/Interfaces/IPaintSurface.h"
 #include "Platform/WxWidgets/WxDrawingContext.h"
+
 
 class WxPaintSurface final :
     public SuperSpectrogram::IPaintSurface

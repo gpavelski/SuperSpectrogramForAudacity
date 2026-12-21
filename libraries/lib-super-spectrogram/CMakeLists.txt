@@ -15,7 +15,6 @@ set(AUDIO_EXTRACTOR_SOURCES
 )
 
 set(CONFIG_SOURCES
-    Config/IConfigRepository.h
     Config/SuperSpectrogramConfig.h
     Config/SuperSpectrogramConstants.h
     Config/SuperSpectrogramUIOptions.cpp
@@ -30,23 +29,32 @@ set(CONTROLLER_SOURCES
 )
 
 set(CORE_SOURCES
+    Core/Interfaces/IConfigRepository.h
     Core/Interfaces/IDispatcher.h
+    Core/Interfaces/IDrawingContext.h
+    Core/Interfaces/IImageExporter.h
+    Core/Interfaces/IPaintSurface.h
+    Core/Interfaces/ISuperSpectrogramImageRenderer.h
+    Core/Interfaces/ISuperSpectrogramModel.h
     Core/Interfaces/ISuperSpectrogramSession.h
+    Core/Interfaces/ISuperSpectrogramView.h
     Core/Types/Color.h
     Core/Types/Geometry.h
     Core/Types/Image.h
     Core/Types/ImageBuffer.h
+    Core/Types/SuperSpectrogramAnalysisParameters.h
     Core/Types/SuperSpectrogramAudioData.h
     Core/Types/SuperSpectrogramExportFormat.h
+    Core/Types/SuperSpectrogramFrame.h
 )
 
 set(DATA_ADAPTER_SOURCES
-    DataAdapter/IImageExporter.h
     DataAdapter/SuperSpectrogramDataAdapter.cpp
     DataAdapter/SuperSpectrogramDataAdapter.h
+    DataAdapter/SuperSpectrogramExportCoordinator.cpp
+    DataAdapter/SuperSpectrogramExportCoordinator.h
     DataAdapter/SuperSpectrogramExportService.cpp
     DataAdapter/SuperSpectrogramExportService.h
-    DataAdapter/SuperSpectrogramFrame.h
 )
 
 set(MODEL_SOURCES
@@ -91,8 +99,6 @@ set(PLATFORM_SOURCES
 )
 
 set(PRESENTATION_SOURCES
-    Presentation/IDrawingContext.h
-    Presentation/IPaintSurface.h
     Presentation/SuperSpectrogramPresentation.h
     Presentation/SuperSpectrogramPresentation.cpp
 )
@@ -103,7 +109,6 @@ set(THIRDPARTY_SOURCES
 )
 
 set(VIEW_SOURCES
-    View/ISuperSpectrogramView.h
     View/SuperSpectrogramRenderer.cpp
     View/SuperSpectrogramRenderer.h
     View/SuperSpectrogramRenderContext.h

@@ -161,7 +161,7 @@ wxBitmap SuperSpectrogramWxView::RenderToBitmap() const
 }
 
 SuperSpectrogram::ImageBuffer
-SuperSpectrogramWxView::RenderToImageBuffer() const
+SuperSpectrogramWxView::RenderCurrentView() const
 {
    SuperSpectrogram::ImageBuffer result;
 

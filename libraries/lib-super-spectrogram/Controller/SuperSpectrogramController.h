@@ -19,24 +19,25 @@
 #include <string>
 #include <utility>
 
-#include "AudioExtractor/SuperSpectrogramAudioExtractor.h"
 #include "Config/SuperSpectrogramConfig.h"
 #include "Core/Interfaces/IDispatcher.h"
 #include "Core/Interfaces/ISuperSpectrogramSession.h"
+#include "Core/Interfaces/ISuperSpectrogramImageRenderer.h"
+#include "Core/Interfaces/ISuperSpectrogramView.h"
 #include "Core/Types/SuperSpectrogramExportFormat.h"
+#include "DataAdapter/SuperSpectrogramExportCoordinator.h"
 #include "DataAdapter/SuperSpectrogramExportService.h"
 #include "Model/SuperSpectrogramModel.h"
-#include "View/ISuperSpectrogramView.h"
 
 class SuperSpectrogramController
 {
 public:
    SuperSpectrogramController(
-      SuperSpectrogramExportService& exportService,
-      SuperSpectrogramModel& model,
+      ISuperSpectrogramModel& model,
       ISuperSpectrogramSession& session,
       ISuperSpectrogramView& view,
-      IDispatcher& dispatcher
+      ISuperSpectrogramImageRenderer& imageRenderer,
+      SuperSpectrogramExportCoordinator& exportCoordinator
    );
 
     ~SuperSpectrogramController();
@@ -58,22 +59,22 @@ public:
         const SuperSpectrogramConfig& newConfig
     );
 
-    struct ConfigDiff
-    {
-        bool needsRecompute{ false };
-        bool needsViewUpdate{ false };
-    };
-
-    ConfigDiff ComputeDiff(
-        const SuperSpectrogramConfig& oldCfg,
-        const SuperSpectrogramConfig& newCfg
-    ) const;
-
 private:
     void ExportMatrix(const std::filesystem::path& path);
     void ExportCurrentView(const std::filesystem::path& path);
 
     void StartExport(std::function<void()> exportFunction);
+
+    struct ConfigDiff
+    {
+       bool needsRecompute{ false };
+       bool needsViewUpdate{ false };
+    };
+
+    ConfigDiff ComputeDiff(
+       const SuperSpectrogramConfig& oldCfg,
+       const SuperSpectrogramConfig& newCfg
+    ) const;
 
     struct ExportLifetime
     {
@@ -84,15 +85,11 @@ private:
     std::shared_ptr<ExportLifetime> m_exportLifetime =
        std::make_shared<ExportLifetime>();
 
-    SuperSpectrogramExportService& m_exportService;
-    SuperSpectrogramModel& m_model;
+    ISuperSpectrogramModel& m_model;
 
     ISuperSpectrogramSession& m_session;
     ISuperSpectrogramView& m_view;
+    ISuperSpectrogramImageRenderer& m_imageRenderer;
 
-    IDispatcher& m_dispatcher;
-
-    std::future<void> m_exportTask;
+    SuperSpectrogramExportCoordinator& m_exportCoordinator;
 };
-
-

@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "Config/IConfigRepository.h"
+#include "Core/Interfaces/IConfigRepository.h"
 
 class WxConfigRepository : public IConfigRepository
 {

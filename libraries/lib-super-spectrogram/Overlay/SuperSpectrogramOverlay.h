@@ -10,8 +10,9 @@
 
 #pragma once
 
+#include "Core/Interfaces/IDrawingContext.h"
 #include "Core/Types/Geometry.h"
-#include "Presentation/IDrawingContext.h"
+
 
 class SuperSpectrogramDataAdapter;
 class SuperSpectrogramViewport;

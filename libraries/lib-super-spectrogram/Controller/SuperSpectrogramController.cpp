@@ -11,17 +11,17 @@
 #include "Controller/SuperSpectrogramController.h"
 
 SuperSpectrogramController::SuperSpectrogramController(
-   SuperSpectrogramExportService& exportService,
-   SuperSpectrogramModel& model,
+   ISuperSpectrogramModel& model,
    ISuperSpectrogramSession& session,
    ISuperSpectrogramView& view,
-   IDispatcher& dispatcher
+   ISuperSpectrogramImageRenderer& imageRenderer,
+   SuperSpectrogramExportCoordinator& exportCoordinator
 )
-   : m_exportService(exportService)
-   , m_model(model)
+   : m_model(model)
    , m_session(session)
    , m_view(view)
-   , m_dispatcher(dispatcher)
+   , m_imageRenderer(imageRenderer)
+   , m_exportCoordinator(exportCoordinator)
 {
    m_exportLifetime->view = &view;
 }
@@ -32,13 +32,7 @@ SuperSpectrogramController::~SuperSpectrogramController()
    m_view.SetConfigChangedHandler({});
    m_view.SetExportRequestedHandler({});
 
-   // Prevent queued completion callbacks from accessing the view.
    m_exportLifetime->alive.store(false);
-
-   // Wait until the worker has finished using the export service
-   // and dispatcher.
-   if (m_exportTask.valid())
-      m_exportTask.wait();
 }
 
 //------------------------------------------------------------
@@ -70,7 +64,8 @@ void SuperSpectrogramController::Recompute()
       return;
    }
 
-   SuperSpectrogramModel::Parameters params;
+   SuperSpectrogramAnalysisParameters params;
+
    params.noiseFloor = cfg.noiseFloor;
    params.detailLevel = cfg.detailLevel;
 
@@ -129,97 +124,44 @@ SuperSpectrogramController::ComputeDiff(
 }
 
 
-void SuperSpectrogramController::StartExport(
-   std::function<void()> exportFunction
-)
-{
-   m_view.SetExportEnabled(false);
-
-   // These are captured independently of the controller.
-   IDispatcher* dispatcher = &m_dispatcher;
-
-   std::weak_ptr<ExportLifetime> weakLifetime =
-      m_exportLifetime;
-
-   m_exportTask = std::async(
-      std::launch::async,
-      [
-         dispatcher,
-         weakLifetime,
-         exportFunction = std::move(exportFunction)
-      ]() mutable
-      {
-         std::string errorMessage;
-
-         try
-         {
-            exportFunction();
-         }
-         catch (const std::exception& e)
-         {
-            errorMessage = e.what();
-         }
-         catch (...)
-         {
-            errorMessage = "Unknown error during export.";
-         }
-
-         dispatcher->Post(
-            [
-               weakLifetime,
-               errorMessage = std::move(errorMessage)
-            ]() mutable
-            {
-               // Check whether the controller still exists.
-               const auto lifetime = weakLifetime.lock();
-
-               if (!lifetime)
-                  return;
-
-               if (!lifetime->alive.load())
-                  return;
-
-               auto* view = lifetime->view;
-
-               if (!view)
-                  return;
-
-               view->SetExportEnabled(true);
-
-               if (!errorMessage.empty())
-                  view->ShowError(errorMessage);
-            }
-         );
-      }
-   );
-}
-
-
 void SuperSpectrogramController::ExportMatrix(
    const std::filesystem::path& path
 )
 {
    auto matrixCopy = m_model.GetMatrix();
 
-   auto* exportService = &m_exportService;
+   m_view.SetExportEnabled(false);
 
-   StartExport(
-      [
-         exportService,
-         matrixCopy = std::move(matrixCopy),
-         path
-      ]()
+   std::weak_ptr<ExportLifetime> weakLifetime =
+      m_exportLifetime;
+
+   const bool started = m_exportCoordinator.ExportMatrix(
+      std::move(matrixCopy),
+      path,
+      [weakLifetime](const std::string& errorMessage)
       {
-         if (!exportService->ExportMatrixAsText(
-            matrixCopy,
-            path))
-         {
-            throw std::runtime_error(
-               "Unable to write the exported matrix."
-            );
-         }
+         const auto lifetime = weakLifetime.lock();
+
+         if (!lifetime || !lifetime->alive.load())
+            return;
+
+         auto* view = lifetime->view;
+
+         if (!view)
+            return;
+
+         view->SetExportEnabled(true);
+
+         if (!errorMessage.empty())
+            view->ShowError(errorMessage);
       }
    );
+
+   if (!started)
+   {
+      m_view.SetExportEnabled(true);
+      m_view.ShowError("An export operation is already running.");
+   }
 }
 
 
@@ -228,7 +170,7 @@ void SuperSpectrogramController::ExportCurrentView(
 )
 {
    // Rendering must happen on the UI thread.
-   auto image = m_view.RenderToImageBuffer();
+   auto image = m_imageRenderer.RenderCurrentView();
 
    if (!image.IsValid())
    {
@@ -238,25 +180,38 @@ void SuperSpectrogramController::ExportCurrentView(
       return;
    }
 
-   auto* exportService = &m_exportService;
+   m_view.SetExportEnabled(false);
 
-   StartExport(
-      [
-         exportService,
-         image = std::move(image),
-         path
-      ]()
+   std::weak_ptr<ExportLifetime> weakLifetime =
+      m_exportLifetime;
+
+   const bool started = m_exportCoordinator.ExportImage(
+      std::move(image),
+      path,
+      [weakLifetime](const std::string& errorMessage)
       {
-         if (!exportService->ExportImageAsPNG(
-            image,
-            path))
-         {
-            throw std::runtime_error(
-               "Unable to write the PNG image."
-            );
-         }
+         const auto lifetime = weakLifetime.lock();
+
+         if (!lifetime || !lifetime->alive.load())
+            return;
+
+         auto* view = lifetime->view;
+
+         if (!view)
+            return;
+
+         view->SetExportEnabled(true);
+
+         if (!errorMessage.empty())
+            view->ShowError(errorMessage);
       }
    );
+
+   if (!started)
+   {
+      m_view.SetExportEnabled(true);
+      m_view.ShowError("An export operation is already running.");
+   }
 }
 
 void SuperSpectrogramController::BindView()

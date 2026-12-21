@@ -13,14 +13,14 @@
 #include <string>
 #include <vector>
 
-#include "Core/Types/Geometry.h"
-#include "Presentation/IDrawingContext.h"
-
 #include "Config/SuperSpectrogramConfig.h"
 #include "Config/SuperSpectrogramConstants.h"
+#include "Core/Interfaces/IDrawingContext.h"
+#include "Core/Types/Geometry.h"
 #include "Overlay/SuperSpectrogramOverlay.h"
 #include "DataAdapter/SuperSpectrogramDataAdapter.h"
 #include "View/SuperSpectrogramViewport.h"
+
 
 class SuperSpectrogramNotesLinesOverlay : public ISpectrogramOverlay
 {

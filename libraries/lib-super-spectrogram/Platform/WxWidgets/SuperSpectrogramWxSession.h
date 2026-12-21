@@ -17,8 +17,8 @@
 #include <wx/window.h>
 
 #include "AudioExtractor/SuperSpectrogramAudioExtractor.h"
-#include "Config/IConfigRepository.h"
 #include "Config/SuperSpectrogramConfig.h"
+#include "Core/Interfaces/IConfigRepository.h"
 #include "Core/Interfaces/IDispatcher.h"
 #include "Core/Interfaces/ISuperSpectrogramSession.h"
 #include "DataAdapter/SuperSpectrogramExportService.h"
@@ -27,6 +27,7 @@
 #include "Platform/WxWidgets/SuperSpectrogramWxView.h"
 
 class SuperSpectrogramController;
+class SuperSpectrogramExportCoordinator;
 class SuperSpectrogramWxView;
 class AudacityProject;
 
@@ -80,6 +81,7 @@ private:
    std::unique_ptr<SuperSpectrogramModel> mModel;
    std::unique_ptr<SuperSpectrogramExportService> mExportService;
    std::unique_ptr<IDispatcher> mDispatcher;
+   std::unique_ptr<SuperSpectrogramExportCoordinator> mExportCoordinator;
    std::unique_ptr<SuperSpectrogramController> mController;
 
    // Persistent config (owned here now)

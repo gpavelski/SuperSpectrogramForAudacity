@@ -10,8 +10,9 @@
 
 #pragma once
 
-#include "Presentation/IDrawingContext.h"
 #include "Core/Types/Geometry.h"
+#include "Core/Interfaces/IDrawingContext.h"
+
 
 namespace SuperSpectrogram
 {

@@ -10,53 +10,53 @@
 
 #pragma once
 
-#include <memory>
+#include "Core/Interfaces/ISuperSpectrogramModel.h"
 #include "Config/SuperSpectrogramConstants.h"
-#include "DataAdapter/SuperSpectrogramFrame.h"
 #include "Model/STFTProcessor.h"
 
-class STFTProcessor;
-
-class SuperSpectrogramModel
+class SuperSpectrogramModel : public ISuperSpectrogramModel
 {
 public:
-   SuperSpectrogramModel();
+    SuperSpectrogramModel();
 
-   struct Parameters {
-      int noiseFloor;
-      int detailLevel;
-   };
+    SuperSpectrogramFrame ComputeFrame(
+        const float* data,
+        std::size_t length,
+        double sampleRate,
+        const SuperSpectrogramAnalysisParameters& params
+    ) override;
 
-   SuperSpectrogramFrame ComputeFrame(
-      const float* data,
-      size_t len,
-      double rate,
-      const Parameters& params);
+    const std::vector<std::vector<double>>&
+    GetMatrix() const override;
 
-   const std::vector<std::vector<double>>& GetMatrix() const;
-   double GetAnalysisMaxFreq() const;
-   size_t GetAnalysisNumSamples() const;
+    double GetAnalysisMaxFreq() const;
+    std::size_t GetAnalysisNumSamples() const;
 
 private:
+    void Compute(
+        const float* data,
+        std::size_t length,
+        double sampleRate,
+        const SuperSpectrogramAnalysisParameters& params
+    );
 
-   void Compute(
-      const float* data,
-      size_t len,
-      double rate,
-      const Parameters& params
-   );
+    std::vector<std::vector<double>> mMatrix;
 
-   std::vector<std::vector<double>> mMatrix;
-   double mMaxFreq{};
-   size_t mNumSamples{};
+    double mMaxFreq{};
+    std::size_t mNumSamples{};
 
-   static double MapDetailToTargetRate(size_t detailLevel)
-   {
-      auto it = SuperSpectrogramConstants::Model::kDetailToTargetRate.find(detailLevel);
-      if (it == SuperSpectrogramConstants::Model::kDetailToTargetRate.end())
-         throw std::invalid_argument("Invalid detail level");
+    static double MapDetailToTargetRate(std::size_t detailLevel)
+    {
+        auto it =
+            SuperSpectrogramConstants::Model::kDetailToTargetRate.find(
+                detailLevel
+            );
 
-      return it->second;
-   }
+        if (it == SuperSpectrogramConstants::Model::kDetailToTargetRate.end())
+            throw std::invalid_argument("Invalid detail level");
+
+        return it->second;
+    }
 };
+
 

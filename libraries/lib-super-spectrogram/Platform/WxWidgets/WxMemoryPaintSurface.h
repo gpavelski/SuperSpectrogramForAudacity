@@ -12,8 +12,9 @@
 
 #include <wx/dcmemory.h>
 
-#include "Presentation/IPaintSurface.h"
+#include "Core/Interfaces/IPaintSurface.h"
 #include "Platform/WxWidgets/WxDrawingContext.h"
+
 
 class WxMemoryPaintSurface final :
     public SuperSpectrogram::IPaintSurface

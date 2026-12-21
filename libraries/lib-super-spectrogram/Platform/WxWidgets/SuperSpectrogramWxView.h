@@ -26,16 +26,18 @@
 #include "Config/SuperSpectrogramConfig.h"
 #include "Config/SuperSpectrogramConstants.h"
 #include "Config/SuperSpectrogramUIOptions.h"
-#include "DataAdapter/SuperSpectrogramFrame.h"
+#include "Core/Interfaces/ISuperSpectrogramImageRenderer.h"
+#include "Core/Interfaces/ISuperSpectrogramView.h"
+#include "Core/Types/SuperSpectrogramFrame.h"
 #include "Platform/WxWidgets/SuperSpectrogramWxPanel.h"
 #include "Presentation/SuperSpectrogramPresentation.h"
-#include "View/ISuperSpectrogramView.h"
 #include "wxPanelWrapper.h"
 
 
 class SuperSpectrogramWxView final :
-    public wxDialogWrapper,
-    public ISuperSpectrogramView
+    public wxDialogWrapper
+   , public ISuperSpectrogramView
+   , public ISuperSpectrogramImageRenderer
 {
 public:
    // ---------------------------------------------------------
@@ -83,8 +85,6 @@ public:
 
    void SetExportEnabled(bool enabled) override;
 
-   SuperSpectrogram::ImageBuffer RenderToImageBuffer() const override;
-
    void SetConfigChangedHandler(
       ConfigChangedHandler handler
    ) override
@@ -98,6 +98,9 @@ public:
    {
       mExportRequestedHandler = std::move(handler);
    }
+
+   SuperSpectrogram::ImageBuffer
+      RenderCurrentView() const override;
 
 private:
    // ---------------------------------------------------------

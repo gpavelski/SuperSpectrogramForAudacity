@@ -12,7 +12,8 @@
 
 #include <wx/dc.h>
 
-#include "Presentation/IDrawingContext.h"
+#include "Core/Interfaces/IDrawingContext.h"
+
 
 class WxDrawingContext final :
     public SuperSpectrogram::IDrawingContext
