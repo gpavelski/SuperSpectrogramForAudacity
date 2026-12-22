@@ -14,6 +14,7 @@
 #include <optional>
 
 #include <wx/event.h>
+#include <wx/weakref.h>
 #include <wx/window.h>
 
 #include "AudioExtractor/SuperSpectrogramAudioExtractor.h"
@@ -65,7 +66,7 @@ public:
 
 private:
    void Create();
-   void Destroy();
+   void Destroy(bool destroyView = true);
 
    void SaveWindowGeometry();
 
@@ -74,7 +75,7 @@ private:
    wxWindow* mParent = nullptr;
 
    // View (owned, raw pointer due to wx lifetime rules)
-   SuperSpectrogramWxView* mView = nullptr;
+   wxWeakRef<SuperSpectrogramWxView> mView;
 
    // Core components
    std::unique_ptr<SuperSpectrogramAudioExtractor> mAudioExtractor;

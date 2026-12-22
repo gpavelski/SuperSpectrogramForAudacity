@@ -10,50 +10,113 @@
 
 #include "SuperSpectrogramDialog.h"
 
-std::unique_ptr<SuperSpectrogramWxSession> SuperSpectrogramDialog::gSession;
+#include <memory>
+#include <unordered_map>
 
-SuperSpectrogramDialog::SuperSpectrogramDialog(AudacityProject& project, wxWindow* parent)
-{
-    Initialize(project, parent);
-}
+#include "Platform/WxWidgets/SuperSpectrogramWxSession.h"
 
-void SuperSpectrogramDialog::Initialize(AudacityProject& project, wxWindow* parent)
-{
-    gSession = std::make_unique<SuperSpectrogramWxSession>(project, parent);
-}
+//------------------------------------------------------------
+// Session registry
+//------------------------------------------------------------
 
-void SuperSpectrogramDialog::Show(bool show)
-{
-    if (gSession)
-        gSession->Show();
-}
-
-std::unique_ptr<SuperSpectrogramWxSession>& SuperSpectrogramDialog::Instance()
-{
-    return gSession;
-}
-
-// Optional: menu callback
 namespace
 {
-    void OnPlotSuperSpectrogram(const CommandContext& context)
-    {
-        auto* parent = &GetProjectFrame(context.project);
-        SuperSpectrogramDialog dialog(context.project, parent);
-        dialog.Show();
-    }
+   using SessionMap = std::unordered_map<
+      AudacityProject*,
+      std::unique_ptr<SuperSpectrogramWxSession>
+   >;
 
-    using namespace MenuRegistry;
-
-    AttachedItem sAttachment{
-        Command(
-            wxT("PlotSuperSpectrogram"),
-            XXO("Plot Super Spectrogram..."),
-            OnPlotSuperSpectrogram,
-            AudioIONotBusyFlag()
-               | WaveTracksSelectedFlag()
-               | TimeSelectedFlag()
-        ),
-        wxT("Analyze/Analyzers/Windows")
-    };
+   SessionMap& GetSessions()
+   {
+      static SessionMap sessions;
+      return sessions;
+   }
 }
+
+//------------------------------------------------------------
+// Public API
+//------------------------------------------------------------
+
+void SuperSpectrogramDialog::Show(
+   AudacityProject& project,
+   wxWindow* parent)
+{
+   auto& sessions = GetSessions();
+
+   // Close the existing session for this project, if any.
+   auto it = sessions.find(&project);
+
+   if (it != sessions.end())
+   {
+      it->second.reset();
+      sessions.erase(it);
+   }
+
+   // Create a fresh session using the current project selection.
+   auto session =
+      std::make_unique<SuperSpectrogramWxSession>(
+         project,
+         parent
+      );
+
+   auto* sessionPtr = session.get();
+
+   sessions.emplace(
+      &project,
+      std::move(session)
+   );
+
+   sessionPtr->Show();
+}
+
+void SuperSpectrogramDialog::Close(
+   AudacityProject& project)
+{
+   auto& sessions = GetSessions();
+
+   auto it = sessions.find(&project);
+
+   if (it == sessions.end())
+      return;
+
+   // Destroy the session before removing its registry entry.
+   it->second.reset();
+
+   sessions.erase(it);
+}
+
+void SuperSpectrogramDialog::Shutdown()
+{
+   auto& sessions = GetSessions();
+
+   // Destroy every project-specific session.
+   sessions.clear();
+}
+
+namespace
+{
+   void OnPlotSuperSpectrogram(const CommandContext& context)
+   {
+      auto* parent = &GetProjectFrame(context.project);
+
+      SuperSpectrogramDialog::Show(
+         context.project,
+         parent
+      );
+   }
+
+   using namespace MenuRegistry;
+
+   AttachedItem sAttachment{
+       Command(
+           wxT("PlotSuperSpectrogram"),
+           XXO("Plot Super Spectrogram..."),
+           OnPlotSuperSpectrogram,
+           AudioIONotBusyFlag()
+              | WaveTracksSelectedFlag()
+              | TimeSelectedFlag()
+       ),
+       wxT("Analyze/Analyzers/Windows")
+   };
+}
+

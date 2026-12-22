@@ -260,49 +260,39 @@ void SuperSpectrogramWxSession::Create()
    // Save geometry on close as well (final snapshot)
    // ------------------------------------------------------------
    mView->Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& evt) {
-      if (mView && mConfig && !mView->IsMaximized())
-      {
-         auto size = mView->GetSize();
-         auto pos = mView->GetPosition();
+      // Save the final window geometry before releasing the config.
+      SaveWindowGeometry();
 
-         auto& win = mConfig->window;
-         win.width = size.GetWidth();
-         win.height = size.GetHeight();
-         win.posX = pos.x;
-         win.posY = pos.y;
-         win.valid = true;
+      // Release the session resources, but do not explicitly
+      // destroy the window. wxWidgets will handle that via evt.Skip().
+      Destroy(false);
 
-         mConfigRepository->Save(*mConfig);
-      }
-
-      Destroy();
       evt.Skip();
       });
 
    mView->Show(true);
 }
 
-void SuperSpectrogramWxSession::Destroy()
+void SuperSpectrogramWxSession::Destroy(bool destroyView)
 {
-   // Stop the controller while its dependencies are still alive.
    mController.reset();
-
-   // Release the dispatcher before destroying its event handler.
+   mExportCoordinator.reset();
    mDispatcher.reset();
 
-   if (mView)
+   if (destroyView && mView)
    {
       mView->Destroy();
-      mView = nullptr;
    }
+
+   mView = nullptr;
 
    mAudioExtractor.reset();
    mModel.reset();
    mExportService.reset();
 
+   mAudio.reset();
    mConfig.reset();
    mConfigRepository.reset();
-   mAudio.reset();
 }
 
 void SuperSpectrogramWxSession::SaveWindowGeometry()

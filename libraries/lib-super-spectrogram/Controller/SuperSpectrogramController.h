@@ -10,11 +10,8 @@
 
 #pragma once
 
-#include <atomic>
-#include <exception>
 #include <filesystem>
 #include <functional>
-#include <future>
 #include <memory>
 #include <string>
 #include <utility>
@@ -63,8 +60,6 @@ private:
     void ExportMatrix(const std::filesystem::path& path);
     void ExportCurrentView(const std::filesystem::path& path);
 
-    void StartExport(std::function<void()> exportFunction);
-
     struct ConfigDiff
     {
        bool needsRecompute{ false };
@@ -78,7 +73,6 @@ private:
 
     struct ExportLifetime
     {
-       std::atomic_bool alive{ true };
        ISuperSpectrogramView* view = nullptr;
     };
 

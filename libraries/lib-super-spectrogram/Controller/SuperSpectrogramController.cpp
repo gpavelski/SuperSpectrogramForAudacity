@@ -31,8 +31,6 @@ SuperSpectrogramController::~SuperSpectrogramController()
 {
    m_view.SetConfigChangedHandler({});
    m_view.SetExportRequestedHandler({});
-
-   m_exportLifetime->alive.store(false);
 }
 
 //------------------------------------------------------------
@@ -142,7 +140,7 @@ void SuperSpectrogramController::ExportMatrix(
       {
          const auto lifetime = weakLifetime.lock();
 
-         if (!lifetime || !lifetime->alive.load())
+         if (!lifetime || !lifetime->view)
             return;
 
          auto* view = lifetime->view;
@@ -192,7 +190,7 @@ void SuperSpectrogramController::ExportCurrentView(
       {
          const auto lifetime = weakLifetime.lock();
 
-         if (!lifetime || !lifetime->alive.load())
+         if (!lifetime || !lifetime->view)
             return;
 
          auto* view = lifetime->view;
