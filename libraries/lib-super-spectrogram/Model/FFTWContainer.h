@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <vector>
 
 #include "fftw3.h"
@@ -17,18 +18,20 @@
 
 class FFTWContainer {
 public:
-    explicit FFTWContainer(int numSegments, int windowLength);
-    ~FFTWContainer();
+   explicit FFTWContainer(int numSegments, int windowLength);
+   ~FFTWContainer();
 
-    FFTData& operator[](size_t i) { return container[i]; }
-    const FFTData& operator[](size_t i) const { return container[i]; }
+   FFTWContainer(const FFTWContainer&) = delete;
+   FFTWContainer& operator=(const FFTWContainer&) = delete;
 
-    std::vector<FFTData>& data() { return container; }
-    const std::vector<FFTData>& data() const { return container; }
+   FFTData& operator[](std::size_t i) { return container[i]; }
+   const FFTData& operator[](std::size_t i) const { return container[i]; }
 
-    size_t size() const { return container.size(); }
-  
-private:  
-    std::vector<FFTData> container;
+   std::vector<FFTData>& data() { return container; }
+   const std::vector<FFTData>& data() const { return container; }
+
+   std::size_t size() const { return container.size(); }
+
+private:
+   std::vector<FFTData> container;
 };
-

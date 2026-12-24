@@ -10,26 +10,32 @@
 
 #include "Model/FFTWContainer.h"
 
+#include <stdexcept>
+
 FFTWContainer::FFTWContainer(int numSegments, int windowLength)
-    : container(numSegments)
+   : container(numSegments)
 {
-    fftw_init_threads();  // optional: ensure it runs once globally
+   if (numSegments < 0 || windowLength <= 0)
+      throw std::invalid_argument("Invalid FFTW container dimensions");
 
-    for (auto& instance : container) {
-        instance.signal = std::vector<fftw_complex>(windowLength);
-        instance.result = std::vector<fftw_complex>(windowLength);
-        instance.plan = fftw_plan_dft_1d(
-            windowLength,
-            instance.signal.data(),
-            instance.result.data(),
-            FFTW_FORWARD,
-            FFTW_ESTIMATE);
-    }
+   for (auto& instance : container) {
+      instance.signal = FFTWBuffer(
+         static_cast<std::size_t>(windowLength));
+
+      instance.result = FFTWBuffer(
+         static_cast<std::size_t>(windowLength));
+
+      instance.plan = fftw_plan_dft_1d(
+         windowLength,
+         instance.signal.get(),
+         instance.result.get(),
+         FFTW_FORWARD,
+         FFTW_ESTIMATE);
+
+      if (!instance.plan)
+         throw std::runtime_error("Failed to create FFTW plan");
+   }
 }
 
-FFTWContainer::~FFTWContainer() {
-    for (auto& instance : container) {
-        fftw_destroy_plan(instance.plan);
-    }
-    fftw_cleanup_threads();  // optional: cleanup FFTW thread resources
-}
+FFTWContainer::~FFTWContainer() = default;
+

@@ -139,39 +139,44 @@ void STFTProcessor::removeEdgeEffects(
  * @param fftData FFT container with plan and buffers.
  * @return Flattened STFT magnitude vector for this segment.
  */
+
 std::vector<double> STFTProcessor::computeSTFT(
-    const double* timeSignal,
-    FFTData& fftData
-    ) const {
-    const int cntr = windowLength / 2;
-    const int outputCols = windowLength;
-    const int outputRows = windowLength;
-    std::vector<double> out(outputCols * outputRows, 0.0);
+   const double* timeSignal,
+   FFTData& fftData
+) const {
+   const int cntr = windowLength / 2;
+   const int outputCols = windowLength;
+   const int outputRows = windowLength;
 
-    std::vector<double> x(2 * windowLength, 0.0);
+   std::vector<double> out(outputCols * outputRows, 0.0);
+   std::vector<double> x(2 * windowLength, 0.0);
 
-    for (int i = 0; i < windowLength; ++i) {
-        x[cntr + i] = timeSignal[i];
-    }
-    
-    for (int i = 0; i < windowLength; ++i) {
-        for (int j = 0; j < windowLength; ++j) {
-            double val = gwin[j] * x[j + i];
-            fftData.signal[j][0] = val;
-            fftData.signal[j][1] = 0.0;
-        }
+   for (int i = 0; i < windowLength; ++i) {
+      x[cntr + i] = timeSignal[i];
+   }
 
-        fftw_execute(fftData.plan);
+   for (int i = 0; i < windowLength; ++i) {
+      for (int j = 0; j < windowLength; ++j) {
+         const double val = gwin[j] * x[j + i];
 
-        for (int j = 0; j < windowLength; ++j) {
-            double re = fftData.result[j][0];
-            double im = fftData.result[j][1];
-            out[i * windowLength + j] = std::sqrt(re * re + im * im);
-        }
-    }
+         fftData.signal[j][0] = val;
+         fftData.signal[j][1] = 0.0;
+      }
 
-    return out;
+      fftw_execute(fftData.plan);
+
+      for (int j = 0; j < windowLength; ++j) {
+         const double re = fftData.result[j][0];
+         const double im = fftData.result[j][1];
+
+         out[i * windowLength + j] =
+            std::sqrt(re * re + im * im);
+      }
+   }
+
+   return out;
 }
+
 
 /**
  * Converts a linear magnitude to dB and applies a lower/upper threshold.
