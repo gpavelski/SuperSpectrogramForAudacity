@@ -33,10 +33,6 @@ jobs:
             arch: x86_64
             generator_arch: x64
 
-          - runner: windows-11-vs2026-arm
-            arch: aarch64
-            generator_arch: ARM64
-
     runs-on: ${{ matrix.runner }}
 
     steps:
@@ -45,16 +41,6 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-
-      - name: Configure
-        env:
-          CMAKE_POLICY_VERSION_MINIMUM: "3.5"
-        run: |
-          cmake -S . -B build `
-            -G "Visual Studio 18 2026" `
-            -A ${{ matrix.generator_arch }} `
-            -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/build.install" `
-            -Daudacity_conan_enabled=ON
 
       - name: Inspect Conan profiles
         if: always()
@@ -71,6 +57,16 @@ jobs:
           } else {
             Write-Host "Host profile not found."
           }
+
+      - name: Configure
+        env:
+          CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+        run: |
+          cmake -S . -B build `
+            -G "Visual Studio 18 2026" `
+            -A ${{ matrix.generator_arch }} `
+            -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/build.install" `
+            -Daudacity_conan_enabled=ON
 
       - name: Build
         run: |
