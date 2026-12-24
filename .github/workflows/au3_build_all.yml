@@ -1,14 +1,14 @@
 name: '[AU3] Build: All'
-run-name: '[AU3] Build: All - ${{ inputs.build_mode }}'
+run-name: '[AU3] Build: All'
 
-# Builds the chosen platforms with one build number, so that the packages of
-# one run belong together (a release is one build number on every platform).
+# Builds the selected platforms using one shared build number.
 
 on:
   workflow_dispatch:
     inputs:
       platforms:
         description: 'Platforms to build'
+        type: string
         required: true
         default: 'linux windows'
 
@@ -23,22 +23,26 @@ on:
 jobs:
   generate_build_number:
     name: Generate build number
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       build_number: ${{ steps.make_build_number.outputs.build_number }}
-    steps:
-    - name: Clone repository
-      uses: actions/checkout@v7
-      with:
-        persist-credentials: false
-        sparse-checkout: buildscripts/ci/common
 
-    - name: Generate build number
-      id: make_build_number
-      run: |
-        cmake -P buildscripts/ci/common/make_build_number_env.cmake
-        BUILD_NUMBER=$(cat build.artifacts/env/build_number.env)
-        echo "build_number=${BUILD_NUMBER}" >> $GITHUB_OUTPUT
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            buildscripts/ci/common
+
+      - name: Generate build number
+        id: make_build_number
+        shell: bash
+        run: |
+          cmake -P buildscripts/ci/common/make_build_number_env.cmake
+
+          BUILD_NUMBER=$(cat build.artifacts/env/build_number.env)
+          echo "build_number=${BUILD_NUMBER}" >> "$GITHUB_OUTPUT"
 
   linux:
     name: Linux
@@ -47,8 +51,6 @@ jobs:
     uses: ./.github/workflows/au3_build_linux.yml
     secrets: inherit
     with:
-      build_mode: ${{ inputs.build_mode }}
-      sentry_project: ${{ inputs.sentry_project }}
       build_number: ${{ needs.generate_build_number.outputs.build_number }}
 
   macos:
@@ -58,8 +60,6 @@ jobs:
     uses: ./.github/workflows/au3_build_macos.yml
     secrets: inherit
     with:
-      build_mode: ${{ inputs.build_mode }}
-      sentry_project: ${{ inputs.sentry_project }}
       build_number: ${{ needs.generate_build_number.outputs.build_number }}
 
   windows:
@@ -69,8 +69,6 @@ jobs:
     uses: ./.github/workflows/au3_build_windows.yml
     secrets: inherit
     with:
-      build_mode: ${{ inputs.build_mode }}
-      sentry_project: ${{ inputs.sentry_project }}
       build_number: ${{ needs.generate_build_number.outputs.build_number }}
 
   sources:
@@ -79,5 +77,4 @@ jobs:
     if: contains(inputs.platforms, 'sources')
     uses: ./.github/workflows/au3_build_sources.yml
     with:
-      build_mode: ${{ inputs.build_mode }}
       build_number: ${{ needs.generate_build_number.outputs.build_number }}
