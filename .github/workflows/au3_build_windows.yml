@@ -23,6 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
   build_windows:
     name: Windows (${{ matrix.arch }})
     strategy:
@@ -46,7 +47,15 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+      - name: Inspect Conan profiles
+        shell: pwsh
+        run: |
+          Get-Content build/conan/profiles/build.profile
+          Get-Content build/conan/profiles/host-debug.profile
+    
       - name: Configure
+        env: |
+          CMAKE_POLICY_VERSION_MINIMUM: "3.5"
         run: |
           cmake -S . -B build `
             -G "Visual Studio 18 2026" `

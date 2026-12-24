@@ -39,6 +39,8 @@ jobs:
           bash buildscripts/ci/linux/setup.sh
 
       - name: Configure
+        env:
+          CFLAGS: -std=gnu17
         run: |
           cmake -S . -B build \
             -G Ninja \

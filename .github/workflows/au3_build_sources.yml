@@ -1,4 +1,4 @@
-name: '[AU4] Build: Sources'
+name: '[AU3] Build: Sources'
 
 # Prepares the source bundle ready for an offline build.
 # Includes the full application source snapshot and all its dependencies.

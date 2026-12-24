@@ -1,4 +1,4 @@
-name: '[AU4] Build: macOS'
+name: '[AU3] Build: macOS'
 
 on:
   pull_request:
