@@ -48,6 +48,7 @@ jobs:
             -G Xcode \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_INSTALL_PREFIX="${GITHUB_WORKSPACE}/build.install" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
             -DMACOS_ARCHITECTURE=${{ matrix.macos_arch }} \
             -Daudacity_conan_enabled=ON
 
