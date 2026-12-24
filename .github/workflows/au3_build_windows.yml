@@ -23,7 +23,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-
   build_windows:
     name: Windows (${{ matrix.arch }})
     strategy:
@@ -47,14 +46,8 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Inspect Conan profiles
-        shell: pwsh
-        run: |
-          Get-Content build/conan/profiles/build.profile
-          Get-Content build/conan/profiles/host-debug.profile
-    
       - name: Configure
-        env: |
+        env:
           CMAKE_POLICY_VERSION_MINIMUM: "3.5"
         run: |
           cmake -S . -B build `
@@ -62,6 +55,22 @@ jobs:
             -A ${{ matrix.generator_arch }} `
             -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/build.install" `
             -Daudacity_conan_enabled=ON
+
+      - name: Inspect Conan profiles
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path build/conan/profiles/build.profile) {
+            Get-Content build/conan/profiles/build.profile
+          } else {
+            Write-Host "Build profile not found."
+          }
+
+          if (Test-Path build/conan/profiles/host-debug.profile) {
+            Get-Content build/conan/profiles/host-debug.profile
+          } else {
+            Write-Host "Host profile not found."
+          }
 
       - name: Build
         run: |
