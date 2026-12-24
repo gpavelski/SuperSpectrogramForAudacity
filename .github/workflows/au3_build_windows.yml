@@ -42,22 +42,6 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Inspect Conan profiles
-        if: always()
-        shell: pwsh
-        run: |
-          if (Test-Path build/conan/profiles/build.profile) {
-            Get-Content build/conan/profiles/build.profile
-          } else {
-            Write-Host "Build profile not found."
-          }
-
-          if (Test-Path build/conan/profiles/host-debug.profile) {
-            Get-Content build/conan/profiles/host-debug.profile
-          } else {
-            Write-Host "Host profile not found."
-          }
-
       - name: Configure
         env:
           CMAKE_POLICY_VERSION_MINIMUM: "3.5"
